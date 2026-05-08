@@ -1,0 +1,2 @@
+## Ingestão
+Como nesse teste partimos de arquivos CSVs, eu criei a pata 00_raw para representar fontes externas que teriam os dados. Implementei uma função bem simples que apenas lê os arquivos, padroniza seus nomes e salva em parquet na camada bronze como ponto de entrada na pipeline. Também adicionei metadados de origem e data de ingestão para rastreabilidade e futuramente ingestão incremental.
