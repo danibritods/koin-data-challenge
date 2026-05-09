@@ -1,9 +1,8 @@
 import polars as pl
-from pathlib import Path
 from datetime import datetime, timezone
-
-RAW_DIR = Path("data/00_raw")
-BRONZE_DIR = Path("data/01_bronze")
+from pipeline.config import RAW_DIR, BRONZE_DIR
+import logging
+logger = logging.getLogger(__name__)
 
 FILE_MAP = {
     "BRA - Cientista de dados - Customers .csv": "customers",
@@ -23,13 +22,10 @@ def ingest(source_name: str, target_name: str) -> pl.DataFrame:
     output_path = BRONZE_DIR / f"{target_name}.parquet"
     df.write_parquet(output_path)
 
-    print(f"[ingest] {source_name} → {output_path} ({len(df)} rows)")
+    logger.info(f"[ingest] {source_name} → {output_path} ({len(df)} rows)")
     return df
 
 def run():
     BRONZE_DIR.mkdir(parents=True, exist_ok=True)
     for source, target in FILE_MAP.items():
         ingest(source, target)
-
-if __name__ == "__main__":
-    run()

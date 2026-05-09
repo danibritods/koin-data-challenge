@@ -1,10 +1,6 @@
-from pathlib import Path
-from typing import NamedTuple
 import polars as pl
-
-BRONZE_DIR = Path("data/01_bronze")
-SILVER_DIR = Path("data/02_silver")
-QUARANTINE_DIR = Path("data/quarantine")
+from typing import NamedTuple
+from pipeline.config import BRONZE_DIR, SILVER_DIR, QUARANTINE_DIR
 
 class TriageResult(NamedTuple):
     clean: pl.DataFrame
@@ -95,6 +91,3 @@ def run():
     SILVER_DIR.mkdir(parents=True, exist_ok=True)
     QUARANTINE_DIR.mkdir(parents=True, exist_ok=True)
     process_orders()
-    
-if __name__ == "__main__":
-    run()
