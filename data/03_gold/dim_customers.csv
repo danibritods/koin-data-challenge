@@ -1,60 +1,60 @@
-customer_id,first_name,email_domain,phone_ddd,city,state,created_at,status,infered_customer_segment
-C0047,Luana,email.com,21,Londrina,PR,2024-03-17,active,personal
-C0002,Bruno,empresa.com.br,11,Londrina,PR,2024-01-23,active,corporate
-C0029,Natália,empresa.com.br,21,Niterói,RJ,2024-06-20,blocked,corporate
-C0007,Helena,,71,Uberlândia,MG,2024-01-21,active,unknown
-C0057,Helena,empresa.com.br,31,Rio de Janeiro,RJ,2024-07-28,active,corporate
+customer_id,first_name,email_domain,phone_ddd,city,state,created_at,status,inferred_customer_segment
 C0001,Ana,outlook.com,21,Campinas,SP,2024-01-07,active,personal
-C0026,João,email.com,21,Londrina,PR,2024-04-25,active,personal
-C0048,Samuel,outlook.com,31,Londrina,PR,2024-02-09,active,personal
-C0013,Patricia,outlook.com,21,Salvador,BA,2024-08-12,inactive,personal
-C0032,Leonardo,outlook.com,11,Uberlândia,MG,2024-07-05,active,personal
-C0021,Aline,email.com,71,Santos,SP,2024-05-18,active,personal
-C0054,Diego,empresa.com.br,71,Campinas,SP,2024-03-31,active,corporate
-C0031,Bianca,empresa.com.br,41,Uberlândia,MG,2024-03-31,active,corporate
-C0014,Thiago,outlook.com,21,Curitiba,PR,2024-02-06,active,personal
-C0043,Paula,outlook.com,11,Niterói,RJ,2024-04-27,blocked,personal
+C0002,Bruno,empresa.com.br,11,Londrina,PR,2024-01-23,active,corporate
+C0003,Carla,email.com,71,Londrina,PR,2024-06-03,inactive,personal
 C0004,Diego,outlook.com,11,Curitiba,PR,2024-05-30,active,personal
-C0027,Priscila,gmail.com,71,Salvador,BA,2024-05-21,active,personal
-C0045,Débora,gmail.com,31,Campinas,SP,2024-08-13,inactive,personal
-C0046,Alexandre,outlook.com,71,Londrina,PR,2024-06-29,active,personal
-C0028,André,email.com,11,São Paulo,SP,2024-02-28,blocked,personal
-C0056,Gabriel,gmail.com,11,Rio de Janeiro,RJ,2024-03-09,inactive,personal
-C0035,Tatiane,empresa.com.br,41,Rio de Janeiro,RJ,2024-02-12,inactive,corporate
-C0030,Caio,,41,Curitiba,PR,2024-03-03,inactive,unknown
-C0036,Vinicius,empresa.com.br,11,São Paulo,SP,2024-02-12,inactive,corporate
-C0008,Igor,outlook.com,11,Rio de Janeiro,RJ,2024-07-16,inactive,personal
-C0022,Matheus,outlook.com,21,Belo Horizonte,MG,2024-08-12,blocked,personal
-C0042,Murilo,outlook.com,21,Niterói,RJ,2024-02-22,active,personal
-C0044,Ricardo,gmail.com,71,Campinas,SP,2024-01-19,active,personal
 C0005,Fernanda,email.com,11,Santos,SP,2024-02-25,active,personal
-C0050,Otávio,email.com,31,Niterói,RJ,2024-01-12,active,personal
-C0010,Lucas,email.com,71,Niterói,RJ,2024-06-28,blocked,personal
-C0023,Vanessa,empresa.com.br,11,Campinas,SP,2024-07-06,active,corporate
-C0019,Larissa,,11,Uberlândia,MG,2024-02-10,active,unknown
-C0012,Rafael,email.com,,São Paulo,SP,2024-02-28,active,personal
-C0018,Eduardo,email.com,71,São Paulo,SP,2024-06-23,active,personal
+C0005,Fernanda,outlook.com,11,Santos,SP,2024-02-25,active,personal
 C0006,Gabriel,outlook.com,11,Belo Horizonte,MG,2024-06-03,active,personal
-C0039,Sofia,gmail.com,11,Londrina,PR,2024-08-23,active,personal
-C0041,Amanda,,41,São Paulo,SP,2024-06-07,active,unknown
-C0016,Rodrigo,email.com,11,Campinas,SP,2024-07-12,inactive,personal
-C0040,Daniel,gmail.com,41,Salvador,BA,2024-01-18,blocked,personal
-C0024,Gustavo,gmail.com,31,Curitiba,PR,2024-05-20,active,personal
-C0060,Lucas,email.com,71,Niterói,RJ,2024-01-10,active,personal
+C0007,Helena,,71,Uberlândia,MG,2024-01-21,active,unknown
+C0008,Igor,outlook.com,11,Rio de Janeiro,RJ,2024-07-16,inactive,personal
 C0009,Juliana,outlook.com,21,Curitiba,PR,2024-06-11,active,personal
-C0020,Felipe,outlook.com,71,Campinas,SP,2024-08-10,active,personal
-C0033,Isabela,empresa.com.br,,Curitiba,PR,2024-02-05,active,corporate
-C0037,Leticia,empresa.com.br,21,Uberlândia,MG,2024-06-27,active,corporate
+C0010,Lucas,email.com,71,Niterói,RJ,2024-06-28,blocked,personal
+C0011,Mariana,empresa.com.br,41,Rio de Janeiro,RJ,2024-02-11,active,corporate
+C0012,Rafael,email.com,,São Paulo,SP,2024-02-28,active,personal
+C0013,Patricia,outlook.com,21,Salvador,BA,2024-08-12,inactive,personal
+C0014,Thiago,outlook.com,21,Curitiba,PR,2024-02-06,active,personal
 C0015,Camila,empresa.com.br,31,Salvador,BA,2024-04-19,blocked,corporate
 C0015,Camila,empresa.com.br,11,Salvador,BA,2024-04-19,active,corporate
-C0058,Igor,outlook.com,31,Rio de Janeiro,RJ,2024-04-12,active,personal
+C0016,Rodrigo,email.com,11,Campinas,SP,2024-07-12,inactive,personal
+C0018,Eduardo,email.com,71,São Paulo,SP,2024-06-23,active,personal
+C0019,Larissa,,11,Uberlândia,MG,2024-02-10,active,unknown
+C0020,Felipe,outlook.com,71,Campinas,SP,2024-08-10,active,personal
+C0021,Aline,email.com,71,Santos,SP,2024-05-18,active,personal
+C0022,Matheus,outlook.com,21,Belo Horizonte,MG,2024-08-12,blocked,personal
+C0023,Vanessa,empresa.com.br,11,Campinas,SP,2024-07-06,active,corporate
+C0024,Gustavo,gmail.com,31,Curitiba,PR,2024-05-20,active,personal
+C0026,João,email.com,21,Londrina,PR,2024-04-25,active,personal
+C0027,Priscila,gmail.com,71,Salvador,BA,2024-05-21,active,personal
+C0028,André,email.com,11,São Paulo,SP,2024-02-28,blocked,personal
+C0029,Natália,empresa.com.br,21,Niterói,RJ,2024-06-20,blocked,corporate
+C0030,Caio,,41,Curitiba,PR,2024-03-03,inactive,unknown
 C0030,Caio,empresa.com.br,41,Curitiba,PR,2024-03-03,active,corporate
-C0053,Carla,outlook.com,11,São Paulo,SP,2024-03-19,active,personal
-C0003,Carla,email.com,71,Londrina,PR,2024-06-03,inactive,personal
-C0049,Mirela,empresa.com.br,31,Niterói,RJ,2024-05-09,inactive,corporate
-C0011,Mariana,empresa.com.br,41,Rio de Janeiro,RJ,2024-02-11,active,corporate
-C0055,Fernanda,empresa.com.br,11,Santos,SP,2024-08-13,inactive,corporate
+C0031,Bianca,empresa.com.br,41,Uberlândia,MG,2024-03-31,active,corporate
+C0032,Leonardo,outlook.com,11,Uberlândia,MG,2024-07-05,active,personal
+C0033,Isabela,empresa.com.br,,Curitiba,PR,2024-02-05,active,corporate
+C0035,Tatiane,empresa.com.br,41,Rio de Janeiro,RJ,2024-02-12,inactive,corporate
+C0036,Vinicius,empresa.com.br,11,São Paulo,SP,2024-02-12,inactive,corporate
+C0037,Leticia,empresa.com.br,21,Uberlândia,MG,2024-06-27,active,corporate
 C0038,Henrique,email.com,31,Salvador,BA,2024-07-07,blocked,personal
+C0039,Sofia,gmail.com,11,Londrina,PR,2024-08-23,active,personal
+C0040,Daniel,gmail.com,41,Salvador,BA,2024-01-18,blocked,personal
+C0041,Amanda,,41,São Paulo,SP,2024-06-07,active,unknown
+C0042,Murilo,outlook.com,21,Niterói,RJ,2024-02-22,active,personal
+C0043,Paula,outlook.com,11,Niterói,RJ,2024-04-27,blocked,personal
+C0044,Ricardo,gmail.com,71,Campinas,SP,2024-01-19,active,personal
+C0045,Débora,gmail.com,31,Campinas,SP,2024-08-13,inactive,personal
 C0045,Débora,gmail.com,31,São Paulo,SP,2024-08-13,inactive,personal
+C0046,Alexandre,outlook.com,71,Londrina,PR,2024-06-29,active,personal
+C0047,Luana,email.com,21,Londrina,PR,2024-03-17,active,personal
+C0048,Samuel,outlook.com,31,Londrina,PR,2024-02-09,active,personal
+C0049,Mirela,empresa.com.br,31,Niterói,RJ,2024-05-09,inactive,corporate
+C0050,Otávio,email.com,31,Niterói,RJ,2024-01-12,active,personal
+C0053,Carla,outlook.com,11,São Paulo,SP,2024-03-19,active,personal
+C0054,Diego,empresa.com.br,71,Campinas,SP,2024-03-31,active,corporate
+C0055,Fernanda,empresa.com.br,11,Santos,SP,2024-08-13,inactive,corporate
+C0056,Gabriel,gmail.com,11,Rio de Janeiro,RJ,2024-03-09,inactive,personal
+C0057,Helena,empresa.com.br,31,Rio de Janeiro,RJ,2024-07-28,active,corporate
+C0058,Igor,outlook.com,31,Rio de Janeiro,RJ,2024-04-12,active,personal
 C0059,Juliana,outlook.com,11,Londrina,PR,2024-04-12,active,personal
-C0005,Fernanda,outlook.com,11,Santos,SP,2024-02-25,active,personal
+C0060,Lucas,email.com,71,Niterói,RJ,2024-01-10,active,personal
