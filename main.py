@@ -1,10 +1,11 @@
 import logging
 import argparse
-from pipeline import ingest, transform
+from pipeline import ingest, transform, model
 
 STAGES = {
     "ingest": ingest.run,
     "transform": transform.run,
+    "model": model.run,
 }
 
 if __name__ == "__main__":
