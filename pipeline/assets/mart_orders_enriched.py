@@ -16,7 +16,7 @@ OUTPUT_COLUMNS = [
     pl.col("city").alias("customer_city"),
     pl.col("state").alias("customer_state"),
     pl.col("created_at").alias("customer_created_at"),
-    pl.col("status_right").alias("customer_status"),
+    pl.col("customer_status"),
     pl.col("inferred_customer_segment"),
 
     (pl.col("order_date") == pl.col("order_date").min().over("customer_id")).alias("is_first_order"),
@@ -25,7 +25,11 @@ OUTPUT_COLUMNS = [
 ]
 
 def _model(dim_customers: pl.DataFrame, fact_orders: pl.DataFrame) -> pl.DataFrame:
-    return fact_orders.join(dim_customers, on="customer_id", how="inner").select(OUTPUT_COLUMNS)
+    return fact_orders.join(
+        dim_customers.rename({"status": "customer_status"}),
+        on="customer_id",
+        how="inner"
+    ).select(OUTPUT_COLUMNS)
 
 def materialize():
     dim_customers = pl.read_parquet(GOLD_DIR / "dim_customers.parquet")

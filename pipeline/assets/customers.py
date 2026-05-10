@@ -58,7 +58,7 @@ def _transform(customers: pl.DataFrame) -> TransformResult:
             created_at_clean=pl.coalesce([
                 pl.col("created_at").str.to_date("%Y-%m-%d", strict=False),
                 pl.col("created_at").str.to_date("%Y/%m/%d", strict=False),
-                pl.col("created_at").str.to_date("%d-%m-%Y", strict=False),
+                pl.col("created_at").str.to_date("%d/%m/%Y", strict=False),
             ]),
             # TODO processar nomes compostos corretamente,
             # acredito que precisaria de um dicionário 
@@ -66,7 +66,6 @@ def _transform(customers: pl.DataFrame) -> TransformResult:
             first_name=pl.col("name").str.split(" ").list.get(0),
             email_domain=pl.col("email").str.split("@").list.get(1),
             phone_ddd=pl.col("phone").str.slice(0,2),
-
 
         )
         .unique()
@@ -76,8 +75,16 @@ def _transform(customers: pl.DataFrame) -> TransformResult:
                 .then(pl.lit("missing_customer_id"))
                 .otherwise(pl.lit(None)),
 
+                pl.when(pl.col("customer_id").is_duplicated())
+                .then(pl.lit("inconsistent_duplicate"))
+                .otherwise(pl.lit(None)),
+
                 pl.when(pl.col("cpf_hash").is_null())
                 .then(pl.lit("missing_cpf_hash"))
+                .otherwise(pl.lit(None)),
+
+                pl.when(pl.col("cpf_hash").is_duplicated())
+                .then(pl.lit("duplicate_cpf_hash"))
                 .otherwise(pl.lit(None)),
 
                 pl.when(pl.col("name").is_null())

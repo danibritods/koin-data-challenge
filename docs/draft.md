@@ -25,7 +25,7 @@ order_id	customer_id	order_date	amount	payment_method	status
 - Três formatos de dados encontrados:
 "%Y-%m-%d"
 "%Y/%m/%d"
-"%d-%m-%Y"
+"%d/%m/%Y"
 
 ### status e payment_method
 - Status e payment_method estão perfeitas, variáveis categóricas padronizadas, em lowercase, sem valores nulos e sem valores inesperados. Aqui eu decidi validar exatamente esse bom comportamento ao invés de silenciosamente padrozinhar possíveis variações. Assim, se no futuro o upstream alterar a captalização eu vou saber e posso investigar se outras mudanças podem ter ocorrido gerando schema drift.  

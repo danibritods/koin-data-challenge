@@ -9,7 +9,7 @@ FILE_MAP = {
     "BRA - Cientista de dados - Orders .csv": "orders",
 }
 
-def ingest(source_name: str, target_name: str) -> pl.DataFrame:
+def _ingest(source_name: str, target_name: str) -> pl.DataFrame:
     source_path = RAW_DIR / source_name
 
     df = pl.read_csv(source_path, infer_schema_length=0)  # tudo string
@@ -28,4 +28,4 @@ def ingest(source_name: str, target_name: str) -> pl.DataFrame:
 def run():
     BRONZE_DIR.mkdir(parents=True, exist_ok=True)
     for source, target in FILE_MAP.items():
-        ingest(source, target)
+        _ingest(source, target)
