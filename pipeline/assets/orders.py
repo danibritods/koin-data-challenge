@@ -1,11 +1,7 @@
 import polars as pl
-from typing import NamedTuple
 from pipeline.config import BRONZE_DIR, SILVER_DIR, QUARANTINE_DIR
 from datetime import datetime, timezone
-
-class TransformResult(NamedTuple):
-    clean: pl.DataFrame
-    quarantine: pl.DataFrame
+from pipeline.types import TransformResult
 
 VALID_CATEGORICAL_VALUES = {
     "status": ("paid", "refunded", "cancelled"),
