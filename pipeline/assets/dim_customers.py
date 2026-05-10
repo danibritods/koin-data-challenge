@@ -9,7 +9,7 @@ _infer_customer_segment_expression = (pl.when(pl.col("email_domain").is_in(CORPO
                                     .when(pl.col("email_domain").is_in(PERSONAL_DOMAINS))
                                     .then(pl.lit("personal"))
                                     .otherwise(pl.lit("unknown"))
-                                    .alias("infered_customer_segment"))
+                                    .alias("inferred_customer_segment"))
 
 
 OUTPUT_COLUMNS = [
@@ -28,6 +28,6 @@ def _model(customers: pl.DataFrame) -> pl.DataFrame:
     return customers.select(OUTPUT_COLUMNS).sort(by="customer_id")
 
 def materialize():
-    df = _model(pl.read_parquet(SILVER_DIR / "customers.parquet"))
+    df = _model(pl.read_parquet(SILVER_DIR / "customers_analytics.parquet"))
     df.write_parquet(GOLD_DIR / "dim_customers.parquet")
     df.write_csv(GOLD_DIR / "dim_customers.csv")
