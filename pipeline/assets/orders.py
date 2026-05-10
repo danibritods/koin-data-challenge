@@ -24,7 +24,7 @@ OUTPUT_COLUMNS = [
     pl.lit(datetime.now(timezone.utc).isoformat()).alias("_transformed_at"),
 ]
 
-def _clean(orders: pl.DataFrame) -> TransformResult:
+def _transform(orders: pl.DataFrame) -> TransformResult:
 
     categorical_checks = [
         pl.when(pl.col(col).is_null() | ~pl.col(col).is_in(valid_values))
@@ -33,7 +33,7 @@ def _clean(orders: pl.DataFrame) -> TransformResult:
         for col, valid_values in VALID_CATEGORICAL_VALUES.items()
     ]
 
-    validated = (
+    transformed = (
         orders
         .with_columns(
             order_date_clean=pl.coalesce([
@@ -80,13 +80,13 @@ def _clean(orders: pl.DataFrame) -> TransformResult:
     )
 
     return TransformResult(
-        clean=validated.filter(~pl.col("is_anomaly")),
-        quarantine=validated.filter(pl.col("is_anomaly")),
+        clean=transformed.filter(~pl.col("is_anomaly")),
+        quarantine=transformed.filter(pl.col("is_anomaly")),
     )
 
 def materialize():
     orders = pl.read_parquet(BRONZE_DIR / "orders.parquet")
-    orders_clean, orders_to_review = _clean(orders)
+    orders_clean, orders_to_review = _transform(orders)
 
     orders_clean.select(OUTPUT_COLUMNS).write_parquet(SILVER_DIR / "orders.parquet")
     orders_to_review.write_parquet(QUARANTINE_DIR / "orders_with_anomalies.parquet")

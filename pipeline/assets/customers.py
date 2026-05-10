@@ -43,7 +43,7 @@ OUTPUT_COLUMNS_ANALYTICS = [
     pl.lit(datetime.now(timezone.utc).isoformat()).alias("_transformed_at"),
 ]
 
-def _clean(customers: pl.DataFrame) -> TransformResult:
+def _transform(customers: pl.DataFrame) -> TransformResult:
 
     categorical_checks = [
         pl.when(pl.col(col).is_null() | ~pl.col(col).is_in(valid_values))
@@ -52,7 +52,7 @@ def _clean(customers: pl.DataFrame) -> TransformResult:
         for col, valid_values in VALID_CATEGORICAL_VALUES.items()
     ]
 
-    validated = (
+    transformed = (
         customers
         .with_columns(
             created_at_clean=pl.coalesce([
@@ -112,13 +112,13 @@ def _clean(customers: pl.DataFrame) -> TransformResult:
     )
 
     return TransformResult(
-        clean=validated.filter(~pl.col("is_anomaly")),
-        quarantine=validated.filter(pl.col("is_anomaly")),
+        clean=transformed.filter(~pl.col("is_anomaly")),
+        quarantine=transformed.filter(pl.col("is_anomaly")),
     )
 
 def materialize():
     customers = pl.read_parquet(BRONZE_DIR / "customers.parquet")
-    customers_clean, customers_to_review = _clean(customers)
+    customers_clean, customers_to_review = _transform(customers)
 
     customers_clean.select(OUTPUT_COLUMNS_OPERATIONAL).write_parquet(SILVER_DIR / "customers_operational.parquet")
     customers_clean.select(OUTPUT_COLUMNS_ANALYTICS).write_parquet(SILVER_DIR / "customers_analytics.parquet")
