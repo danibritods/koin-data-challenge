@@ -1,7 +1,7 @@
 import polars as pl
 from pipeline.config import BRONZE_DIR, SILVER_DIR, QUARANTINE_DIR
-from datetime import datetime, timezone
 from pipeline.types import TransformResult
+from pipeline.assets import pl_parse_dates, pl_transformed_at, pl_validate_categorical_values
 
 VALID_CATEGORICAL_VALUES = {
     "status": ("active", "inactive", "blocked"),
@@ -22,7 +22,7 @@ OUTPUT_COLUMNS_OPERATIONAL = [
     pl.col("phone_ddd"),
     pl.col("_source_file"),
     pl.col("_ingested_at"),
-    pl.lit(datetime.now(timezone.utc).isoformat()).alias("_transformed_at"),
+    pl_transformed_at(),
 ]
 
 OUTPUT_COLUMNS_ANALYTICS = [
@@ -36,26 +36,14 @@ OUTPUT_COLUMNS_ANALYTICS = [
     pl.col("status"),
     pl.col("_source_file"),
     pl.col("_ingested_at"),
-    pl.lit(datetime.now(timezone.utc).isoformat()).alias("_transformed_at"),
+    pl_transformed_at(),
 ]
 
 def _transform(customers: pl.DataFrame) -> TransformResult:
-
-    categorical_checks = [
-        pl.when(pl.col(col).is_null() | ~pl.col(col).is_in(valid_values))
-        .then(pl.lit(f"invalid_{col}"))
-        .otherwise(pl.lit(None))
-        for col, valid_values in VALID_CATEGORICAL_VALUES.items()
-    ]
-
     transformed = (
         customers
         .with_columns(
-            created_at_clean=pl.coalesce([
-                pl.col("created_at").str.to_date("%Y-%m-%d", strict=False),
-                pl.col("created_at").str.to_date("%Y/%m/%d", strict=False),
-                pl.col("created_at").str.to_date("%d/%m/%Y", strict=False),
-            ]),
+            created_at_clean=pl_parse_dates("created_at"),
             # TODO processar nomes compostos corretamente,
             # acredito que precisaria de um dicionário 
             # ou ajuste upstream para enviar o primeiro nome separado
@@ -107,7 +95,7 @@ def _transform(customers: pl.DataFrame) -> TransformResult:
                 .then(pl.lit("invalid_date"))
                 .otherwise(pl.lit(None)),
 
-                *categorical_checks,
+                *pl_validate_categorical_values(VALID_CATEGORICAL_VALUES),
 
             ]).list.drop_nulls()
         )

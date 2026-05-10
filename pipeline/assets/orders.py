@@ -1,7 +1,7 @@
 import polars as pl
 from pipeline.config import BRONZE_DIR, SILVER_DIR, QUARANTINE_DIR
-from datetime import datetime, timezone
 from pipeline.types import TransformResult
+from pipeline.assets import pl_parse_dates, pl_transformed_at, pl_validate_categorical_values
 
 VALID_CATEGORICAL_VALUES = {
     "status": ("paid", "refunded", "cancelled"),
@@ -17,26 +17,14 @@ OUTPUT_COLUMNS = [
     pl.col("status"),
     pl.col("_source_file"),
     pl.col("_ingested_at"),
-    pl.lit(datetime.now(timezone.utc).isoformat()).alias("_transformed_at"),
+    pl_transformed_at(),
 ]
 
 def _transform(orders: pl.DataFrame) -> TransformResult:
-
-    categorical_checks = [
-        pl.when(pl.col(col).is_null() | ~pl.col(col).is_in(valid_values))
-        .then(pl.lit(f"invalid_{col}"))
-        .otherwise(pl.lit(None))
-        for col, valid_values in VALID_CATEGORICAL_VALUES.items()
-    ]
-
     transformed = (
         orders
         .with_columns(
-            order_date_clean=pl.coalesce([
-                pl.col("order_date").str.to_date("%Y-%m-%d", strict=False),
-                pl.col("order_date").str.to_date("%Y/%m/%d", strict=False),
-                pl.col("order_date").str.to_date("%d/%m/%Y", strict=False),
-            ]),
+            order_date_clean=pl_parse_dates("order_date"),
             amount_clean=pl.col("amount").str.replace(",", ".")
                 .cast(pl.Decimal(precision=18, scale=2), strict=False),
         )
@@ -68,7 +56,7 @@ def _transform(orders: pl.DataFrame) -> TransformResult:
                 .then(pl.lit("negative_amount"))
                 .otherwise(pl.lit(None)),
 
-                *categorical_checks,
+                *pl_validate_categorical_values(VALID_CATEGORICAL_VALUES),
 
             ]).list.drop_nulls()
         )
