@@ -48,6 +48,12 @@ Os arquivos gerados estarão em `data/`, organizados por camada. Os CSVs finais 
 │  ├── 02_silver/                   # Dados limpos e padronizados
 │  ├── 03_gold/                     # Modelos analíticos (Parquet + CSV)
 │  └── quarantine/                  # Registros com anomalias para revisão
+├─ tests/
+│  ├── schemas.py                   # Contratos de dados (Pandera) por camada
+│  ├── test_ingest.py               # Ingestão: tipos, linhagem, parquet
+│  ├── test_transform_orders.py     # Silver orders: parsing, validação, dedup
+│  ├── test_transform_customers.py  # Silver customers: extração, LGPD, anomalias
+│  └── test_gold_models.py          # Gold: year_month, segmento, métricas derivadas
 ├─ notebooks/    
 │  └── data_exploration.ipynb       # Análise exploratória dos dados
 └─ docs/                            # Notas de desenvolvimento e enunciado
@@ -176,6 +182,24 @@ Embora o volume atual seja pequeno, a arquitetura foi projetada para escalar:
 - **Estágios independentes** — o pipeline pode ser executado por estágio (`--stage ingest|transform|model`), facilitando reprocessamento parcial.
 - **Configuração externalizada** — `PIPELINE_DATA_DIR` permite redirecionar a saída via variável de ambiente, facilitando testes e deploys distintos.
 - A estrutura é amigável para integração com um **orquestrador** (Dagster, Airflow) — cada `materialize()` é um nó natural do DAG.
+
+---
+
+## Testes
+
+```bash
+uv run pytest tests/ -v
+```
+
+50 testes unitários cobrindo as três camadas do pipeline, com contratos de dados definidos via **Pandera**:
+
+| Arquivo | Camada | O que valida |
+|---|---|---|
+| `test_ingest.py` | Bronze | Colunas lidas como string, metadados de linhagem adicionados, saída em Parquet, preservação dos dados originais |
+| `test_transform_orders.py` | Silver | Parsing de datas (3 formatos), vírgula decimal, valores nulos/negativos, deduplicação exata vs. inconsistente, validação de categóricos, acúmulo de anomalias múltiplas |
+| `test_transform_customers.py` | Silver | Extração de first_name/email_domain/phone_ddd, deduplicação, anomalias (created_at nulo, cpf_hash nulo, status inválido), separação de projeções LGPD (analytics sem PII) |
+| `test_gold_models.py` | Gold | year_month, segmentação por domínio de e-mail (corporate/personal/unknown), is_first_order, days_since_registration, is_revenue_recognized, descarte de linhagem |
+| `schemas.py` | Todas | Contratos Pandera com tipos exatos (pl.Date, pl.Decimal(18,2)), nullability, valores permitidos (isin) e regex (year_month). Schemas Gold são `strict=True` |
 
 ---
 
