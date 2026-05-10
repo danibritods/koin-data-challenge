@@ -56,6 +56,7 @@ Temos as mesmas quatro duplicatas, mais o caso de uma cliente com email nulo. Ne
 
 ### phone	
 Dois nulos, todos os outros valores apresentam os 11 digitos esperados. Precisaria validar qual a regra de negócio no que diz respeito a ser obrigatório. Vou assumir ser opcional assim como o email. 
+Detalhe interessante é que os telefones aparenmente foram gerados de forma aleatória sem considerar o DDD do respectivo estado. Vou assumir que isso é um artefato do processo de geração de dados e que pode ser ignorado.
 
 ### city e state
 Parecem bem coerentes. Sem nulos, sem cidade inconsistente com estado. Cidades capitalizadas e estados em uppercase. 
