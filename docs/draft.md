@@ -1,7 +1,7 @@
 ## Ingestão
 Como nesse teste partimos de arquivos CSVs, eu criei a pata 00_raw para representar fontes externas que teriam os dados. Implementei uma função bem simples que apenas lê os arquivos, padroniza seus nomes e salva em parquet na camada bronze como ponto de entrada na pipeline. Também adicionei metadados de origem e data de ingestão para rastreabilidade e futuramente ingestão incremental.
 
-## Achados
+## Transformação
 
 ### orders
 #### order_id
@@ -66,3 +66,12 @@ Aqui temos dois nulos, ambos com status inativo, vou assimir que é um campo obr
 
 ### status
 Status estão perfeitos. Sem nulos, sem variações. Valores padronizados: 'active', 'inactive' e 'blocked'.
+
+## Modeling
+Aqui consolidamos nossas tabelas adicionando modelagens de fato e dimensão de modo a aplicar as regras de negócio e atender consultas de BI. 
+
+### fact_orders
+Criei uma coluna year_month para facilitar consultas por mês e ano, caso contrário teria que fazer a agregação no momento da consulta.
+
+### dim_customers
+Criei uma coluna para inferir o tipo de cliente (corporate, personal ou unknown) baseado no domínio do e-mail.
