@@ -1,5 +1,8 @@
 import polars as pl
+import logging
 from pipeline.config import SILVER_DIR, GOLD_DIR
+
+logger = logging.getLogger(__name__)
 
 OUTPUT_COLUMNS = [
     pl.col("order_id"),
@@ -18,3 +21,4 @@ def materialize():
     df = _model(pl.read_parquet(SILVER_DIR / "orders.parquet"))
     df.write_parquet(GOLD_DIR / "fact_orders.parquet")
     df.write_csv(GOLD_DIR / "fact_orders.csv")
+    logger.info(f"fact_orders: {len(df)} rows")

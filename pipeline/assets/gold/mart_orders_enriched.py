@@ -1,5 +1,8 @@
 import polars as pl
+import logging
 from pipeline.config import GOLD_DIR
+
+logger = logging.getLogger(__name__)
 
 OUTPUT_COLUMNS = [
     pl.col("order_id"),
@@ -39,3 +42,4 @@ def materialize():
 
     mart_orders_enriched.write_parquet(GOLD_DIR / "mart_orders_enriched.parquet")
     mart_orders_enriched.write_csv(GOLD_DIR / "mart_orders_enriched.csv")
+    logger.info(f"mart_orders_enriched: {len(mart_orders_enriched)} rows")

@@ -22,7 +22,7 @@ def _ingest(source_name: str, target_name: str) -> pl.DataFrame:
     output_path = BRONZE_DIR / f"{target_name}.parquet"
     df.write_parquet(output_path)
 
-    logger.info(f"[ingest] {source_name} → {output_path} ({len(df)} rows)")
+    logger.info(f"{source_name} → {output_path} ({len(df)} rows)")
     return df
 
 def run():

@@ -1,7 +1,10 @@
 import polars as pl
+import logging
 from pipeline.config import BRONZE_DIR, SILVER_DIR, QUARANTINE_DIR
 from pipeline.types import TransformResult
 from pipeline.assets import pl_parse_dates, pl_transformed_at, pl_validate_categorical_values
+
+logger = logging.getLogger(__name__)
 
 VALID_CATEGORICAL_VALUES = {
     "status": ("active", "inactive", "blocked"),
@@ -115,3 +118,8 @@ def materialize():
     customers_clean.select(OUTPUT_COLUMNS_ANALYTICS).write_parquet(SILVER_DIR / "customers_analytics.parquet")
 
     customers_to_review.write_parquet(QUARANTINE_DIR / "customers_with_anomalies.parquet")
+
+    logger.info(
+        f"customers: {len(customers)} → {len(customers_clean)} clean, "
+        f"{len(customers_to_review)} quarantined"
+    )

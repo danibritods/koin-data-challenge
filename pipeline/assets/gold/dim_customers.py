@@ -1,5 +1,8 @@
 import polars as pl
+import logging
 from pipeline.config import SILVER_DIR, GOLD_DIR
+
+logger = logging.getLogger(__name__)
 
 CORPORATE_DOMAINS = {"empresa.com.br"}
 PERSONAL_DOMAINS = {"gmail.com", "outlook.com", "hotmail.com", "yahoo.com", "email.com"}
@@ -31,3 +34,4 @@ def materialize():
     df = _model(pl.read_parquet(SILVER_DIR / "customers_analytics.parquet"))
     df.write_parquet(GOLD_DIR / "dim_customers.parquet")
     df.write_csv(GOLD_DIR / "dim_customers.csv")
+    logger.info(f"dim_customers: {len(df)} rows")
