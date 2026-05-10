@@ -80,7 +80,7 @@ def _clean(orders: pl.DataFrame) -> TransformResult:
     )
 
     return TransformResult(
-        clean=validated.filter(~pl.col("is_anomaly")).select(OUTPUT_COLUMNS),
+        clean=validated.filter(~pl.col("is_anomaly")),
         quarantine=validated.filter(pl.col("is_anomaly")),
     )
 
@@ -88,5 +88,5 @@ def materialize():
     orders = pl.read_parquet(BRONZE_DIR / "orders.parquet")
     orders_clean, orders_to_review = _clean(orders)
 
-    orders_clean.write_parquet(SILVER_DIR / "orders.parquet")
+    orders_clean.select(OUTPUT_COLUMNS).write_parquet(SILVER_DIR / "orders.parquet")
     orders_to_review.write_parquet(QUARANTINE_DIR / "orders_with_anomalies.parquet")
