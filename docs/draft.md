@@ -16,10 +16,11 @@ order_id	customer_id	order_date	amount	payment_method	status
 #### amount
 - Padrão de ponto como separador decimal, duas exceções que usam vírgula: ["73,18", "681,55"].
 - Três valores nullos. 
-- Dois valores negativos. Talvez o pix cancelado possa ser um resarcimento? Parece mais provável ser erro. Vou confirmar antes de entregar mas a princípio também vou tratar essas linhas na quarentena.  
+- Dois valores negativos. Talvez o pix cancelado possa ser um resarcimento? Parece mais provável ser erro. Vou confirmar antes de entregar mas a princípio também vou tratar essas linhas na quarentena.   
 order_id	customer_id	order_date	amount	payment_method	status
 "O00058"	"C0047"	"2024-08-22"	-476.93	"pix"	"cancelled"
 "O00121"	"C0005"	"2024-07-31"	-608.82	"boleto"	"paid"
+- Não é ressarcimento porque não há pedidos anteriores que justifiquem o estorno. Ainda que fosse não explica o boleto também ser negativo e estar com o status de paid.
 
 ### order_date
 - Três formatos de dados encontrados:
