@@ -26,29 +26,31 @@ Os arquivos gerados estarão em `data/`, organizados por camada. Os CSVs finais 
 ## Estrutura do Projeto
 
 ```
-├── main.py                         # Ponto de entrada da pipeline
-├── pipeline/
-│   ├── config.py                   # Caminhos centralizados (configurável via env)
-│   ├── types.py                    # TransformResult(clean, quarantine)
-│   ├── ingest.py                   # Bronze: CSV → Parquet + metadados de linhagem
-│   ├── transform.py                # Orquestra os assets de transformação (Silver)
-│   ├── model.py                    # Orquestra os assets de modelagem (Gold)
-│   └── assets/
-│       ├── __init__.py             # Funções compartilhadas (parse_dates, validação)
-│       ├── orders.py               # Silver: limpeza e validação de pedidos
-│       ├── customers.py            # Silver: limpeza e validação de clientes
-│       ├── fact_orders.py          # Gold: tabela fato de pedidos
-│       ├── dim_customers.py        # Gold: dimensão de clientes
-│       └── mart_orders_enriched.py # Gold: mart analítico pedidos + clientes
-├── data/
-│   ├── 00_raw/                     # Fontes externas (CSVs originais)
-│   ├── 01_bronze/                  # Ingestão bruta em Parquet
-│   ├── 02_silver/                  # Dados limpos e padronizados
-│   ├── 03_gold/                    # Modelos analíticos (Parquet + CSV)
-│   └── quarantine/                 # Registros com anomalias para revisão
-├── notebooks/
-│   └── data_exploration.ipynb      # Análise exploratória dos dados
-└── docs/                           # Notas de desenvolvimento e enunciado
+├─ main.py                          # Ponto de entrada da pipeline
+├─ pipeline/    
+│  ├── config.py                    # Caminhos centralizados (configurável via env)
+│  ├── types.py                     # Tipos compartilhados (ex: contrato dados limpos + anomalias)
+│  ├── ingest.py                    # Bronze: CSV → Parquet + metadados de linhagem
+│  ├── transform.py                 # Orquestra os assets de transformação (Silver)
+│  ├── model.py                     # Orquestra os assets de modelagem (Gold)
+│  └── assets/    
+│    ├── __init__.py                # Utilitários compartilhados (parse_dates, validação)
+│    ├── silver/    
+│    │  ├── orders.py               # Limpeza e validação de pedidos
+│    │  └── customers.py            # Limpeza e validação de clientes
+│    └── gold/    
+│       ├── fact_orders.py          # Tabela fato de pedidos
+│       ├── dim_customers.py        # Dimensão de clientes
+│       └── mart_orders_enriched.py # Mart analítico pedidos + clientes
+├─ data/
+│  ├── 00_raw/                      # Fontes externas (CSVs originais)
+│  ├── 01_bronze/                   # Ingestão bruta em Parquet
+│  ├── 02_silver/                   # Dados limpos e padronizados
+│  ├── 03_gold/                     # Modelos analíticos (Parquet + CSV)
+│  └── quarantine/                  # Registros com anomalias para revisão
+├─ notebooks/    
+│  └── data_exploration.ipynb       # Análise exploratória dos dados
+└─ docs/                            # Notas de desenvolvimento e enunciado
 ```
 
 ---

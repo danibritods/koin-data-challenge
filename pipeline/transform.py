@@ -1,4 +1,4 @@
-from pipeline.assets import customers, orders
+from pipeline.assets.silver import customers, orders
 from pipeline.config import SILVER_DIR, QUARANTINE_DIR
 
 def run():

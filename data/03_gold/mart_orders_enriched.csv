@@ -22,15 +22,9 @@ O00020,C0048,2024-08-30,441.31,pix,paid,2024-08,Samuel,outlook.com,31,Londrina,P
 O00021,C0050,2024-09-05,473.25,pix,paid,2024-09,Otávio,email.com,31,Niterói,RJ,2024-01-12,active,personal,false,237,true
 O00023,C0022,2024-08-10,851.05,credit_card,paid,2024-08,Matheus,outlook.com,21,Belo Horizonte,MG,2024-08-12,blocked,personal,true,-2,true
 O00024,C0010,2024-07-30,379.31,pix,paid,2024-07,Lucas,email.com,71,Niterói,RJ,2024-06-28,blocked,personal,false,32,true
-O00025,C0005,2024-08-23,402.03,debit_card,cancelled,2024-08,Fernanda,email.com,11,Santos,SP,2024-02-25,active,personal,true,180,false
-O00025,C0005,2024-08-23,402.03,debit_card,cancelled,2024-08,Fernanda,outlook.com,11,Santos,SP,2024-02-25,active,personal,true,180,false
 O00026,C0004,2024-07-27,795.42,debit_card,refunded,2024-07,Diego,outlook.com,11,Curitiba,PR,2024-05-30,active,personal,true,58,false
-O00027,C0045,2024-07-03,817.48,debit_card,cancelled,2024-07,Débora,gmail.com,31,Campinas,SP,2024-08-13,inactive,personal,true,-41,false
-O00027,C0045,2024-07-03,817.48,debit_card,cancelled,2024-07,Débora,gmail.com,31,São Paulo,SP,2024-08-13,inactive,personal,true,-41,false
 O00028,C0001,2024-08-15,301.22,debit_card,cancelled,2024-08,Ana,outlook.com,21,Campinas,SP,2024-01-07,active,personal,false,221,false
 O00029,C0035,2024-09-08,764.88,pix,cancelled,2024-09,Tatiane,empresa.com.br,41,Rio de Janeiro,RJ,2024-02-12,inactive,corporate,false,209,false
-O00030,C0015,2024-08-04,428.15,credit_card,cancelled,2024-08,Camila,empresa.com.br,31,Salvador,BA,2024-04-19,blocked,corporate,true,107,false
-O00030,C0015,2024-08-04,428.15,credit_card,cancelled,2024-08,Camila,empresa.com.br,11,Salvador,BA,2024-04-19,active,corporate,true,107,false
 O00031,C0022,2024-09-24,653.21,debit_card,paid,2024-09,Matheus,outlook.com,21,Belo Horizonte,MG,2024-08-12,blocked,personal,false,43,true
 O00032,C0054,2024-08-29,875.58,credit_card,cancelled,2024-08,Diego,empresa.com.br,71,Campinas,SP,2024-03-31,active,corporate,true,151,false
 O00033,C0038,2024-09-11,638.27,credit_card,cancelled,2024-09,Henrique,email.com,31,Salvador,BA,2024-07-07,blocked,personal,false,66,false
@@ -41,16 +35,11 @@ O00037,C0002,2024-09-08,73.18,boleto,paid,2024-09,Bruno,empresa.com.br,11,Londri
 O00038,C0042,2024-07-09,747.64,credit_card,paid,2024-07,Murilo,outlook.com,21,Niterói,RJ,2024-02-22,active,personal,true,138,true
 O00039,C0016,2024-07-26,801.29,pix,paid,2024-07,Rodrigo,email.com,11,Campinas,SP,2024-07-12,inactive,personal,true,14,true
 O00040,C0009,2024-08-30,644.25,pix,cancelled,2024-08,Juliana,outlook.com,21,Curitiba,PR,2024-06-11,active,personal,false,80,false
-O00041,C0045,2024-08-02,734.38,pix,refunded,2024-08,Débora,gmail.com,31,Campinas,SP,2024-08-13,inactive,personal,false,-11,false
-O00041,C0045,2024-08-02,734.38,pix,refunded,2024-08,Débora,gmail.com,31,São Paulo,SP,2024-08-13,inactive,personal,false,-11,false
 O00042,C0039,2024-07-15,744.46,pix,paid,2024-07,Sofia,gmail.com,11,Londrina,PR,2024-08-23,active,personal,true,-39,true
 O00043,C0007,2024-09-13,48.75,boleto,refunded,2024-09,Helena,,71,Uberlândia,MG,2024-01-21,active,unknown,false,236,false
 O00044,C0044,2024-08-18,391.91,pix,paid,2024-08,Ricardo,gmail.com,71,Campinas,SP,2024-01-19,active,personal,false,212,true
 O00045,C0038,2024-09-27,793.28,pix,paid,2024-09,Henrique,email.com,31,Salvador,BA,2024-07-07,blocked,personal,false,82,true
-O00046,C0045,2024-08-08,811.52,credit_card,refunded,2024-08,Débora,gmail.com,31,Campinas,SP,2024-08-13,inactive,personal,false,-5,false
-O00046,C0045,2024-08-08,811.52,credit_card,refunded,2024-08,Débora,gmail.com,31,São Paulo,SP,2024-08-13,inactive,personal,false,-5,false
-O00048,C0005,2024-09-03,623.98,credit_card,cancelled,2024-09,Fernanda,email.com,11,Santos,SP,2024-02-25,active,personal,false,191,false
-O00048,C0005,2024-09-03,623.98,credit_card,cancelled,2024-09,Fernanda,outlook.com,11,Santos,SP,2024-02-25,active,personal,false,191,false
+O00047,C0051,2024-07-06,346.16,debit_card,paid,2024-07,Ana,empresa.com.br,71,Curitiba,PR,2024-05-21,active,corporate,true,46,true
 O00049,C0053,2024-09-01,122.62,boleto,cancelled,2024-09,Carla,outlook.com,11,São Paulo,SP,2024-03-19,active,personal,false,166,false
 O00050,C0046,2024-07-20,427.83,boleto,refunded,2024-07,Alexandre,outlook.com,71,Londrina,PR,2024-06-29,active,personal,true,21,false
 O00052,C0053,2024-09-14,273.27,pix,paid,2024-09,Carla,outlook.com,11,São Paulo,SP,2024-03-19,active,personal,false,179,true
@@ -73,33 +62,27 @@ O00071,C0056,2024-08-31,130.53,credit_card,cancelled,2024-08,Gabriel,gmail.com,1
 O00072,C0032,2024-07-10,558.74,credit_card,paid,2024-07,Leonardo,outlook.com,11,Uberlândia,MG,2024-07-05,active,personal,true,5,true
 O00074,C0008,2024-09-10,732.11,pix,refunded,2024-09,Igor,outlook.com,11,Rio de Janeiro,RJ,2024-07-16,inactive,personal,false,56,false
 O00077,C0048,2024-07-13,901.52,pix,paid,2024-07,Samuel,outlook.com,31,Londrina,PR,2024-02-09,active,personal,false,155,true
+O00078,C0017,2024-09-23,100.10,pix,paid,2024-09,Beatriz,empresa.com.br,71,Campinas,SP,2024-04-08,active,corporate,false,168,true
 O00079,C0036,2024-07-10,169.79,debit_card,cancelled,2024-07,Vinicius,empresa.com.br,11,São Paulo,SP,2024-02-12,inactive,corporate,true,149,false
-O00080,C0045,2024-09-15,459.67,credit_card,paid,2024-09,Débora,gmail.com,31,Campinas,SP,2024-08-13,inactive,personal,false,33,true
-O00080,C0045,2024-09-15,459.67,credit_card,paid,2024-09,Débora,gmail.com,31,São Paulo,SP,2024-08-13,inactive,personal,false,33,true
 O00081,C0019,2024-09-29,286.51,debit_card,paid,2024-09,Larissa,,11,Uberlândia,MG,2024-02-10,active,unknown,false,232,true
 O00082,C0044,2024-07-30,879.62,pix,cancelled,2024-07,Ricardo,gmail.com,71,Campinas,SP,2024-01-19,active,personal,true,193,false
 O00083,C0008,2024-09-08,232.95,pix,paid,2024-09,Igor,outlook.com,11,Rio de Janeiro,RJ,2024-07-16,inactive,personal,false,54,true
 O00084,C0053,2024-07-19,91.05,pix,paid,2024-07,Carla,outlook.com,11,São Paulo,SP,2024-03-19,active,personal,true,122,true
 O00085,C0039,2024-09-11,877.10,debit_card,paid,2024-09,Sofia,gmail.com,11,Londrina,PR,2024-08-23,active,personal,false,19,true
-O00086,C0030,2024-09-27,306.28,debit_card,paid,2024-09,Caio,,41,Curitiba,PR,2024-03-03,inactive,unknown,false,208,true
-O00086,C0030,2024-09-27,306.28,debit_card,paid,2024-09,Caio,empresa.com.br,41,Curitiba,PR,2024-03-03,active,corporate,false,208,true
 O00087,C0033,2024-09-08,481.76,credit_card,refunded,2024-09,Isabela,empresa.com.br,,Curitiba,PR,2024-02-05,active,corporate,false,216,false
 O00088,C0003,2024-08-25,704.44,boleto,paid,2024-08,Carla,email.com,71,Londrina,PR,2024-06-03,inactive,personal,false,83,true
 O00090,C0037,2024-07-06,730.88,pix,cancelled,2024-07,Leticia,empresa.com.br,21,Uberlândia,MG,2024-06-27,active,corporate,true,9,false
+O00091,C0034,2024-09-22,434.06,boleto,paid,2024-09,Marcelo,email.com,11,Campinas,SP,2024-04-23,active,personal,true,152,true
 O00092,C0038,2024-08-25,612.18,debit_card,paid,2024-08,Henrique,email.com,31,Salvador,BA,2024-07-07,blocked,personal,false,49,true
 O00093,C0031,2024-08-14,402.72,boleto,paid,2024-08,Bianca,empresa.com.br,41,Uberlândia,MG,2024-03-31,active,corporate,false,136,true
 O00094,C0055,2024-07-21,330.07,debit_card,paid,2024-07,Fernanda,empresa.com.br,11,Santos,SP,2024-08-13,inactive,corporate,false,-23,true
 O00095,C0043,2024-08-21,777.55,credit_card,cancelled,2024-08,Paula,outlook.com,11,Niterói,RJ,2024-04-27,blocked,personal,false,116,false
 O00096,C0006,2024-08-10,258.47,credit_card,cancelled,2024-08,Gabriel,outlook.com,11,Belo Horizonte,MG,2024-06-03,active,personal,true,68,false
 O00097,C0056,2024-09-04,788.06,credit_card,refunded,2024-09,Gabriel,gmail.com,11,Rio de Janeiro,RJ,2024-03-09,inactive,personal,false,179,false
-O00098,C0030,2024-08-22,75.14,boleto,refunded,2024-08,Caio,,41,Curitiba,PR,2024-03-03,inactive,unknown,false,172,false
-O00098,C0030,2024-08-22,75.14,boleto,refunded,2024-08,Caio,empresa.com.br,41,Curitiba,PR,2024-03-03,active,corporate,false,172,false
 O00099,C0049,2024-09-02,603.50,credit_card,paid,2024-09,Mirela,empresa.com.br,31,Niterói,RJ,2024-05-09,inactive,corporate,true,116,true
 O00100,C0018,2024-09-09,146.19,boleto,cancelled,2024-09,Eduardo,email.com,71,São Paulo,SP,2024-06-23,active,personal,false,78,false
 O00101,C0057,2024-09-28,473.36,credit_card,refunded,2024-09,Helena,empresa.com.br,31,Rio de Janeiro,RJ,2024-07-28,active,corporate,true,62,false
 O00103,C0001,2024-09-09,402.39,pix,paid,2024-09,Ana,outlook.com,21,Campinas,SP,2024-01-07,active,personal,false,246,true
-O00104,C0030,2024-07-16,624.13,pix,cancelled,2024-07,Caio,,41,Curitiba,PR,2024-03-03,inactive,unknown,false,135,false
-O00104,C0030,2024-07-16,624.13,pix,cancelled,2024-07,Caio,empresa.com.br,41,Curitiba,PR,2024-03-03,active,corporate,false,135,false
 O00105,C0060,2024-08-07,495.71,boleto,cancelled,2024-08,Lucas,email.com,71,Niterói,RJ,2024-01-10,active,personal,true,210,false
 O00106,C0054,2024-08-31,931.73,pix,cancelled,2024-08,Diego,empresa.com.br,71,Campinas,SP,2024-03-31,active,corporate,false,153,false
 O00107,C0036,2024-07-19,379.82,pix,paid,2024-07,Vinicius,empresa.com.br,11,São Paulo,SP,2024-02-12,inactive,corporate,false,158,true
@@ -107,8 +90,6 @@ O00108,C0018,2024-08-23,339.38,boleto,paid,2024-08,Eduardo,email.com,71,São Pau
 O00109,C0019,2024-08-08,799.67,debit_card,paid,2024-08,Larissa,,11,Uberlândia,MG,2024-02-10,active,unknown,false,180,true
 O00110,C0029,2024-09-07,473.02,boleto,refunded,2024-09,Natália,empresa.com.br,21,Niterói,RJ,2024-06-20,blocked,corporate,false,79,false
 O00111,C0049,2024-09-08,373.92,boleto,paid,2024-09,Mirela,empresa.com.br,31,Niterói,RJ,2024-05-09,inactive,corporate,false,122,true
-O00112,C0045,2024-07-31,553.91,pix,cancelled,2024-07,Débora,gmail.com,31,Campinas,SP,2024-08-13,inactive,personal,false,-13,false
-O00112,C0045,2024-07-31,553.91,pix,cancelled,2024-07,Débora,gmail.com,31,São Paulo,SP,2024-08-13,inactive,personal,false,-13,false
 O00113,C0003,2024-08-10,713.85,debit_card,cancelled,2024-08,Carla,email.com,71,Londrina,PR,2024-06-03,inactive,personal,false,68,false
 O00114,C0043,2024-09-22,932.26,debit_card,paid,2024-09,Paula,outlook.com,11,Niterói,RJ,2024-04-27,blocked,personal,false,148,true
 O00115,C0009,2024-09-03,917.95,boleto,paid,2024-09,Juliana,outlook.com,21,Curitiba,PR,2024-06-11,active,personal,false,84,true
@@ -123,39 +104,32 @@ O00124,C0021,2024-07-08,296.37,boleto,cancelled,2024-07,Aline,email.com,71,Santo
 O00125,C0010,2024-08-01,516.33,pix,paid,2024-08,Lucas,email.com,71,Niterói,RJ,2024-06-28,blocked,personal,false,34,true
 O00126,C0012,2024-07-11,588.78,debit_card,refunded,2024-07,Rafael,email.com,,São Paulo,SP,2024-02-28,active,personal,true,134,false
 O00127,C0044,2024-07-31,485.34,pix,paid,2024-07,Ricardo,gmail.com,71,Campinas,SP,2024-01-19,active,personal,false,194,true
-O00128,C0030,2024-09-20,259.93,boleto,paid,2024-09,Caio,,41,Curitiba,PR,2024-03-03,inactive,unknown,false,201,true
-O00128,C0030,2024-09-20,259.93,boleto,paid,2024-09,Caio,empresa.com.br,41,Curitiba,PR,2024-03-03,active,corporate,false,201,true
 O00129,C0058,2024-08-29,858.62,pix,paid,2024-08,Igor,outlook.com,31,Rio de Janeiro,RJ,2024-04-12,active,personal,true,139,true
 O00130,C0029,2024-08-14,938.58,boleto,cancelled,2024-08,Natália,empresa.com.br,21,Niterói,RJ,2024-06-20,blocked,corporate,false,55,false
-O00131,C0045,2024-08-02,447.57,boleto,paid,2024-08,Débora,gmail.com,31,Campinas,SP,2024-08-13,inactive,personal,false,-11,true
-O00131,C0045,2024-08-02,447.57,boleto,paid,2024-08,Débora,gmail.com,31,São Paulo,SP,2024-08-13,inactive,personal,false,-11,true
 O00133,C0023,2024-09-12,298.68,boleto,paid,2024-09,Vanessa,empresa.com.br,11,Campinas,SP,2024-07-06,active,corporate,true,68,true
 O00134,C0054,2024-09-23,391.12,credit_card,refunded,2024-09,Diego,empresa.com.br,71,Campinas,SP,2024-03-31,active,corporate,false,176,false
 O00135,C0056,2024-09-26,744.94,credit_card,refunded,2024-09,Gabriel,gmail.com,11,Rio de Janeiro,RJ,2024-03-09,inactive,personal,false,201,false
 O00136,C0048,2024-09-02,795.38,boleto,paid,2024-09,Samuel,outlook.com,31,Londrina,PR,2024-02-09,active,personal,false,206,true
 O00137,C0039,2024-08-15,227.58,pix,refunded,2024-08,Sofia,gmail.com,11,Londrina,PR,2024-08-23,active,personal,false,-8,false
+O00138,C0017,2024-09-25,723.91,pix,paid,2024-09,Beatriz,empresa.com.br,71,Campinas,SP,2024-04-08,active,corporate,false,170,true
 O00139,C0058,2024-09-19,622.87,boleto,cancelled,2024-09,Igor,outlook.com,31,Rio de Janeiro,RJ,2024-04-12,active,personal,false,160,false
 O00140,C0003,2024-09-13,362.50,pix,paid,2024-09,Carla,email.com,71,Londrina,PR,2024-06-03,inactive,personal,false,102,true
 O00141,C0059,2024-08-07,327.22,debit_card,paid,2024-08,Juliana,outlook.com,11,Londrina,PR,2024-04-12,active,personal,true,117,true
 O00142,C0013,2024-07-17,752.52,boleto,refunded,2024-07,Patricia,outlook.com,21,Salvador,BA,2024-08-12,inactive,personal,false,-26,false
 O00143,C0033,2024-08-04,793.19,boleto,cancelled,2024-08,Isabela,empresa.com.br,,Curitiba,PR,2024-02-05,active,corporate,false,181,false
-O00145,C0030,2024-07-10,155.20,pix,cancelled,2024-07,Caio,,41,Curitiba,PR,2024-03-03,inactive,unknown,true,129,false
-O00145,C0030,2024-07-10,155.20,pix,cancelled,2024-07,Caio,empresa.com.br,41,Curitiba,PR,2024-03-03,active,corporate,true,129,false
 O00146,C0055,2024-09-10,363.34,debit_card,paid,2024-09,Fernanda,empresa.com.br,11,Santos,SP,2024-08-13,inactive,corporate,false,28,true
+O00147,C0017,2024-09-07,139.32,boleto,paid,2024-09,Beatriz,empresa.com.br,71,Campinas,SP,2024-04-08,active,corporate,true,152,true
 O00148,C0038,2024-08-18,785.74,boleto,paid,2024-08,Henrique,email.com,31,Salvador,BA,2024-07-07,blocked,personal,true,42,true
 O00149,C0044,2024-07-30,461.12,boleto,refunded,2024-07,Ricardo,gmail.com,71,Campinas,SP,2024-01-19,active,personal,true,193,false
-O00150,C0015,2024-09-21,83.48,debit_card,paid,2024-09,Camila,empresa.com.br,31,Salvador,BA,2024-04-19,blocked,corporate,false,155,true
-O00150,C0015,2024-09-21,83.48,debit_card,paid,2024-09,Camila,empresa.com.br,11,Salvador,BA,2024-04-19,active,corporate,false,155,true
 O00151,C0042,2024-08-22,132.93,credit_card,paid,2024-08,Murilo,outlook.com,21,Niterói,RJ,2024-02-22,active,personal,false,182,true
 O00152,C0020,2024-09-02,132.41,pix,refunded,2024-09,Felipe,outlook.com,71,Campinas,SP,2024-08-10,active,personal,false,23,false
 O00153,C0009,2024-08-19,444.62,debit_card,refunded,2024-08,Juliana,outlook.com,21,Curitiba,PR,2024-06-11,active,personal,true,69,false
 O00154,C0048,2024-07-20,844.01,credit_card,cancelled,2024-07,Samuel,outlook.com,31,Londrina,PR,2024-02-09,active,personal,false,162,false
-O00156,C0045,2024-08-17,225.97,debit_card,paid,2024-08,Débora,gmail.com,31,Campinas,SP,2024-08-13,inactive,personal,false,4,true
-O00156,C0045,2024-08-17,225.97,debit_card,paid,2024-08,Débora,gmail.com,31,São Paulo,SP,2024-08-13,inactive,personal,false,4,true
 O00157,C0055,2024-08-16,116.90,boleto,refunded,2024-08,Fernanda,empresa.com.br,11,Santos,SP,2024-08-13,inactive,corporate,false,3,false
 O00158,C0058,2024-09-21,356.77,debit_card,paid,2024-09,Igor,outlook.com,31,Rio de Janeiro,RJ,2024-04-12,active,personal,false,162,true
 O00159,C0013,2024-07-16,902.83,debit_card,paid,2024-07,Patricia,outlook.com,21,Salvador,BA,2024-08-12,inactive,personal,true,-27,true
 O00160,C0043,2024-07-28,618.58,credit_card,paid,2024-07,Paula,outlook.com,11,Niterói,RJ,2024-04-27,blocked,personal,false,92,true
+O00161,C0051,2024-08-12,250.30,pix,refunded,2024-08,Ana,empresa.com.br,71,Curitiba,PR,2024-05-21,active,corporate,false,83,false
 O00162,C0014,2024-07-09,792.58,pix,refunded,2024-07,Thiago,outlook.com,21,Curitiba,PR,2024-02-06,active,personal,true,154,false
 O00163,C0014,2024-07-30,328.92,pix,refunded,2024-07,Thiago,outlook.com,21,Curitiba,PR,2024-02-06,active,personal,false,175,false
 O00164,C0001,2024-08-05,819.03,pix,paid,2024-08,Ana,outlook.com,21,Campinas,SP,2024-01-07,active,personal,true,211,true
@@ -170,6 +144,7 @@ O00173,C0046,2024-08-26,92.98,credit_card,paid,2024-08,Alexandre,outlook.com,71,
 O00174,C0039,2024-07-19,85.76,boleto,refunded,2024-07,Sofia,gmail.com,11,Londrina,PR,2024-08-23,active,personal,false,-35,false
 O00175,C0041,2024-09-13,532.23,boleto,cancelled,2024-09,Amanda,,41,São Paulo,SP,2024-06-07,active,unknown,false,98,false
 O00176,C0039,2024-09-06,297.78,debit_card,paid,2024-09,Sofia,gmail.com,11,Londrina,PR,2024-08-23,active,personal,false,14,true
+O00177,C0051,2024-09-28,130.83,pix,cancelled,2024-09,Ana,empresa.com.br,71,Curitiba,PR,2024-05-21,active,corporate,false,130,false
 O00178,C0029,2024-07-30,407.78,debit_card,cancelled,2024-07,Natália,empresa.com.br,21,Niterói,RJ,2024-06-20,blocked,corporate,false,40,false
 O00179,C0027,2024-07-13,314.11,boleto,paid,2024-07,Priscila,gmail.com,71,Salvador,BA,2024-05-21,active,personal,true,53,true
 O00180,C0024,2024-07-20,660.31,debit_card,paid,2024-07,Gustavo,gmail.com,31,Curitiba,PR,2024-05-20,active,personal,true,61,true
