@@ -7,6 +7,7 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
 import plotly.graph_objects as go
 import polars as pl
 import streamlit as st
@@ -62,6 +63,34 @@ STATUS_COLORS = {
     "Cancelado": "#D8B56D",
     "Reembolsado": "#6BAFA7",
 }
+
+ANOMALY_COLUMNS = {
+    "orders": {
+        "missing_order_id": ["order_id"],
+        "missing_customer_id": ["customer_id"],
+        "missing_amount": ["amount", "amount_clean"],
+        "invalid_date": ["order_date", "order_date_clean"],
+        "negative_amount": ["amount", "amount_clean"],
+        "invalid_status": ["status"],
+        "invalid_payment_method": ["payment_method"],
+    },
+    "customers": {
+        "missing_customer_id": ["customer_id"],
+        "missing_cpf_hash": ["cpf_hash"],
+        "duplicate_cpf_hash": ["cpf_hash"],
+        "missing_name": ["name", "first_name"],
+        "invalid_date": ["created_at", "created_at_clean"],
+        "invalid_status": ["status"],
+    },
+}
+
+DUPLICATE_KEYS = {
+    "orders": "order_id",
+    "customers": "customer_id",
+}
+
+HIGHLIGHT_ANOMALY = "background-color: #FFE8E5; color: #7F1D1D; border: 1px solid #E6B0A8;"
+HIGHLIGHT_CONFLICT = "background-color: #FFF4CC; color: #5F4700; border: 1px solid #E6D3A3;"
 
 
 @dataclass(frozen=True)
@@ -854,6 +883,88 @@ def filter_quarantine_by_anomaly(df: pl.DataFrame, selected_anomalies: list[str]
     return df.filter(pl.col("anomalies").list.eval(pl.element().is_in(selected_anomalies)).list.any())
 
 
+def normalize_anomalies(value: object) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, list | tuple | set):
+        return [str(item) for item in value]
+    if hasattr(value, "tolist"):
+        return [str(item) for item in value.tolist()]
+    return [str(value)]
+
+
+def format_anomalies_for_display(value: object) -> str:
+    return ", ".join(normalize_anomalies(value))
+
+
+def columns_with_conflicting_values(group: pd.DataFrame, key_column: str) -> set[str]:
+    ignored = {key_column, "anomalies", "is_anomaly", "dataset", "_source_file", "_ingested_at"}
+    conflicts = set()
+    for column in group.columns:
+        if column in ignored:
+            continue
+        normalized = group[column].map(lambda value: repr(value))
+        if normalized.nunique(dropna=False) > 1:
+            conflicts.add(column)
+    return conflicts
+
+
+def styled_quarantine_table(df: pl.DataFrame, dataset: str) -> pd.io.formats.style.Styler:
+    table = df.to_pandas()
+    anomaly_column = table["anomalies"].apply(normalize_anomalies)
+    key_column = DUPLICATE_KEYS[dataset]
+
+    conflict_cells: set[tuple[int, str]] = set()
+    if key_column in table.columns:
+        duplicate_rows = table[anomaly_column.apply(lambda items: "inconsistent_duplicate" in items)]
+        for _, group in duplicate_rows.groupby(key_column, dropna=False):
+            if len(group) < 2:
+                continue
+            for column in columns_with_conflicting_values(group, key_column):
+                conflict_cells.update((index, column) for index in group.index)
+
+    anomaly_cells: set[tuple[int, str]] = set()
+    for index, anomalies in anomaly_column.items():
+        for anomaly in anomalies:
+            for column in ANOMALY_COLUMNS[dataset].get(anomaly, []):
+                if column in table.columns:
+                    anomaly_cells.add((index, column))
+
+    anomaly_column_cells: dict[int, str] = {}
+    red_anomalies = {
+        "invalid_date",
+        "negative_amount",
+        "missing_order_id",
+        "missing_customer_id",
+        "missing_amount",
+        "missing_cpf_hash",
+        "missing_name",
+    }
+    for index, anomalies in anomaly_column.items():
+        if any(anomaly in red_anomalies for anomaly in anomalies):
+            anomaly_column_cells[index] = HIGHLIGHT_ANOMALY
+        if "inconsistent_duplicate" in anomalies:
+            anomaly_column_cells[index] = HIGHLIGHT_CONFLICT
+
+    display = table.copy()
+    display["anomalies"] = display["anomalies"].apply(format_anomalies_for_display)
+
+    def highlight(_: pd.DataFrame) -> pd.DataFrame:
+        styles = pd.DataFrame("", index=display.index, columns=display.columns)
+        for row, column in conflict_cells:
+            if column in styles.columns:
+                styles.loc[row, column] = HIGHLIGHT_CONFLICT
+        for row, style in anomaly_column_cells.items():
+            if "anomalies" in styles.columns:
+                styles.loc[row, "anomalies"] = style
+        for row, column in anomaly_cells:
+            if column in styles.columns:
+                styles.loc[row, column] = HIGHLIGHT_ANOMALY
+        return styles
+
+    return display.style.apply(highlight, axis=None)
+
+
 def render_quarantine_review(orders: pl.DataFrame, customers: pl.DataFrame, anomaly_counts: pl.DataFrame) -> None:
     st.markdown("### Revisão interna de quarentena")
     notice(
@@ -867,18 +978,24 @@ def render_quarantine_review(orders: pl.DataFrame, customers: pl.DataFrame, anom
 
     filtered_orders = filter_quarantine_by_anomaly(orders.drop("dataset") if "dataset" in orders.columns else orders, selected_anomalies)
     filtered_customers = filter_quarantine_by_anomaly(customers.drop("dataset") if "dataset" in customers.columns else customers, selected_anomalies)
+    if not filtered_orders.is_empty() and "order_id" in filtered_orders.columns:
+        filtered_orders = filtered_orders.sort("order_id")
+    if not filtered_customers.is_empty() and "customer_id" in filtered_customers.columns:
+        filtered_customers = filtered_customers.sort("customer_id")
+
+    st.caption("Células em vermelho indicam campos associados diretamente à anomalia; células em amarelo indicam valores conflitantes em duplicatas inconsistentes.")
 
     st.markdown("#### Pedidos em quarentena")
     if filtered_orders.is_empty():
         notice("Nenhum pedido em quarentena para o filtro selecionado.")
     else:
-        st.dataframe(filtered_orders, use_container_width=True, hide_index=True)
+        st.dataframe(styled_quarantine_table(filtered_orders, "orders"), use_container_width=True, hide_index=True)
 
     st.markdown("#### Clientes em quarentena")
     if filtered_customers.is_empty():
         notice("Nenhum cliente em quarentena para o filtro selecionado.")
     else:
-        st.dataframe(filtered_customers, use_container_width=True, hide_index=True)
+        st.dataframe(styled_quarantine_table(filtered_customers, "customers"), use_container_width=True, hide_index=True)
 
 
 def render_treatment_notes() -> None:
