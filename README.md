@@ -142,6 +142,8 @@ Registros com anomalias são desviados para arquivos separados com a lista compl
 
 **Customers:** `missing_customer_id`, `inconsistent_duplicate`, `missing_cpf_hash`, `duplicate_cpf_hash`, `missing_name`, `invalid_date`, `invalid_status`
 
+**Mart Orders Enriched:** `order_before_customer_created` (pedidos realizados antes da data de criação do cliente)
+
 ---
 
 ## Decisões Técnicas
@@ -173,6 +175,10 @@ Dois pedidos apresentam `amount` negativo (`O00058`: -476.93, `O00121`: -608.82)
 ### Campos opcionais em customers
 
 `email` e `phone` foram tratados como campos opcionais: registros com valores nulos nesses campos não são quarentenados. Essa decisão assumiu que a regra de negócio não exige esses dados para cadastro. Em produção, essa regra seria validada com o time de produto.
+
+### Pedidos com viagem no tempo
+
+Alguns clientes realizaram seus primeiros pedidos antes da sua data de criação no sistema. Por exemplo, o cliente C00044 realizou seu primeiro pedido em 2023-05-02, mas sua data de criação é 2023-06-01. Qualquer pedido com `order_date < created_at` é sinalizado com a anomalia `order_before_customer_created` e desviado para a quarentena, garantindo que o modelo analítico e as métricas de tempo de vida do cliente (LTV/tenure) tenham uma linha do tempo estritamente coerente.
 
 ### LGPD e privacidade
 

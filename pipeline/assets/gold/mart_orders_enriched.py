@@ -1,6 +1,7 @@
 import polars as pl
 import logging
-from pipeline.config import GOLD_DIR
+from pipeline.config import GOLD_DIR, QUARANTINE_DIR
+from pipeline.types import TransformResult
 
 logger = logging.getLogger(__name__)
 
@@ -27,19 +28,38 @@ OUTPUT_COLUMNS = [
     (pl.col("status") == "paid").alias("is_revenue_recognized")
 ]
 
-def _model(dim_customers: pl.DataFrame, fact_orders: pl.DataFrame) -> pl.DataFrame:
-    return fact_orders.join(
+def _model(dim_customers: pl.DataFrame, fact_orders: pl.DataFrame) -> TransformResult:
+    joined = fact_orders.join(
         dim_customers.rename({"status": "customer_status"}),
         on="customer_id",
         how="inner"
-    ).select(OUTPUT_COLUMNS)
+    )
+
+    with_anomalies = joined.with_columns(
+        anomalies=pl.when(pl.col("order_date") < pl.col("created_at"))
+        .then(pl.lit(["order_before_customer_created"]))
+        .otherwise(pl.lit(None))
+    ).with_columns(
+        is_anomaly=pl.col("anomalies").is_not_null()
+    )
+
+    clean = with_anomalies.filter(~pl.col("is_anomaly")).select(OUTPUT_COLUMNS)
+    quarantine = with_anomalies.filter(pl.col("is_anomaly"))
+
+    return TransformResult(clean=clean, quarantine=quarantine)
 
 def materialize():
     dim_customers = pl.read_parquet(GOLD_DIR / "dim_customers.parquet")
     fact_orders = pl.read_parquet(GOLD_DIR / "fact_orders.parquet")
 
-    mart_orders_enriched = _model(dim_customers, fact_orders)
+    result = _model(dim_customers, fact_orders)
 
-    mart_orders_enriched.write_parquet(GOLD_DIR / "mart_orders_enriched.parquet")
-    mart_orders_enriched.write_csv(GOLD_DIR / "mart_orders_enriched.csv")
-    logger.info(f"mart_orders_enriched: {len(mart_orders_enriched)} rows")
+    result.clean.write_parquet(GOLD_DIR / "mart_orders_enriched.parquet")
+    result.clean.write_csv(GOLD_DIR / "mart_orders_enriched.csv")
+    
+    result.quarantine.write_parquet(QUARANTINE_DIR / "mart_orders_anomalies.parquet")
+    
+    logger.info(
+        f"mart_orders_enriched: {len(result.clean)} rows clean, "
+        f"{len(result.quarantine)} quarantined"
+    )

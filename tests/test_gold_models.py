@@ -68,7 +68,7 @@ class TestMartOrdersEnriched:
     def _build_mart(self, silver_orders, silver_customers_analytics):
         fact = model_fact_orders(silver_orders)
         dim = model_dim_customers(silver_customers_analytics)
-        return model_mart(dim, fact)
+        return model_mart(dim, fact).clean
 
     def test_is_first_order(self, silver_orders, silver_customers_analytics):
         mart = self._build_mart(silver_orders, silver_customers_analytics)
@@ -108,7 +108,7 @@ class TestBuyerMetrics:
     def _build_buyer_metrics(self, silver_orders, silver_customers_analytics):
         fact = model_fact_orders(silver_orders)
         dim = model_dim_customers(silver_customers_analytics)
-        mart = model_mart(dim, fact)
+        mart = model_mart(dim, fact).clean
         return model_buyer_metrics(mart)
 
     def test_recent_buyer(self, silver_orders, silver_customers_analytics):
