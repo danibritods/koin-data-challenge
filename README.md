@@ -1,6 +1,8 @@
 # Teste Prático de Engenharia de Dados
 
-Pipeline de dados construído com **Python 3.11** e **Polars**, seguindo uma **arquitetura em camadas (medallion)** para ingestão, tratamento e modelagem analítica dos datasets `customers.csv` e `orders.csv`.
+Pipeline de dados construído com **Python** e **Polars**, seguindo uma **arquitetura em camadas (medallion)** para ingestão, tratamento e modelagem analítica dos datasets `customers.csv` e `orders.csv`.
+
+![Dashboard Analítico](docs/images/dash_business.png)
 
 ## Como Executar
 
@@ -73,25 +75,26 @@ O pipeline segue o padrão **medallion** com três camadas — Bronze, Silver e 
 CSV (00_raw)
   │
   ▼
-┌──────────┐     ┌──────────┐     ┌──────────────────────────────┐
-│  BRONZE  │ ──▶│  SILVER  │ ──▶│           GOLD               │
-│          │     │          │     │                              │
-│ customers│     │ customers│     │  dim_customers               │
-│ orders   │     │  _oper.  │     │  fact_orders                 │
-│          │     │  _analyt.│     │  mart_orders_enriched        │
-│          │     │ orders   │     │                              │
-└──────────┘     └──────────┘     └──────────────────────────────┘
-                       │
-                       ▼
-                 ┌────────────┐
-                 │ QUARANTINE │
-                 │            │
-                 │ customers_ │
-                 │ with_anom. │
-                 │ orders_    │
-                 │ with_anom. │
-                 └────────────┘
+┌──────────┐      ┌──────────┐      ┌────────────────────────┐
+│  BRONZE  │ ──▶ │  SILVER  │ ──▶ │          GOLD          │
+│          │      │          │      │                        │
+│ customers│      │ customers│      │  dim_customers         │
+│ orders   │      │  _oper.  │      │  fact_orders           │
+│          │      │  _analyt.│      │  mart_orders_enriched  │
+│          │      │ orders   │      │                        │
+└──────────┘      └──────────┘      └────────────────────────┘
+                       │                              │
+                       ▼                              ▼
+                     ┌────────────────────────────────────┐
+                     │          QUARANTINE                │
+                     │                                    │
+                     │ customers_with_anomalies           │
+                     │ orders_with_anomalies              │
+                     │ mart_orders_anoalies               │
+                     └────────────────────────────────────┘
 ```
+
+
 
 ### Bronze — Ingestão
 
@@ -143,6 +146,8 @@ Registros com anomalias são desviados para arquivos separados com a lista compl
 **Customers:** `missing_customer_id`, `inconsistent_duplicate`, `missing_cpf_hash`, `duplicate_cpf_hash`, `missing_name`, `invalid_date`, `invalid_status`
 
 **Mart Orders Enriched:** `order_before_customer_created` (pedidos realizados antes da data de criação do cliente)
+
+![Tabela de quarentena](docs/images/dash_quarantine_table.png)
 
 ---
 
@@ -206,10 +211,10 @@ Embora o volume atual seja pequeno, a arquitetura foi projetada para escalar:
 ## Testes
 
 ```bash
-uv run pytest tests/ -v
+uv run pytest
 ```
 
-50 testes unitários cobrindo as três camadas do pipeline, com contratos de dados definidos via **Pandera**:
+53 testes unitários cobrindo as três camadas do pipeline, com contratos de dados definidos via **Pandera**:
 
 | Arquivo | Camada | O que valida |
 |---|---|---|

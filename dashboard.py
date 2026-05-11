@@ -7,6 +7,7 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+import altair as alt
 import pandas as pd
 import plotly.graph_objects as go
 import polars as pl
@@ -45,23 +46,23 @@ COLORS = {
     "surface": "#F7F8F8",
     "text_primary": "#1B2022",
     "text_secondary": "#6F7B78",
-    "brand_primary": "#168A2B",
+    "brand_primary": "#66800B",
     "border": "#E9ECEC",
 }
 
 # Pastel, low-saturation chart palette. Green remains the identity color;
 # supporting colors stay close enough to avoid a rainbow dashboard.
 CHART_COLORS = [
-    COLORS["brand_primary"],  # identity green
-    "#6BAFA7",  # soft teal
-    "#A8B87A",  # soft olive
-    "#D8B56D",  # soft ochre
+    COLORS["brand_primary"],  # flexoki green
+    "#587e89",  # blue gray
+    "#af714e",  # clay
+    "#718b6a",  # sage
 ]
 
 STATUS_COLORS = {
     "Pago": COLORS["brand_primary"],
-    "Cancelado": "#D8B56D",
-    "Reembolsado": "#6BAFA7",
+    "Cancelado": "#af714e",
+    "Reembolsado": "#587e89",
 }
 
 ANOMALY_COLUMNS = {
@@ -173,8 +174,8 @@ def apply_design_system() -> None:
         div[data-baseweb="tag"],
         span[data-baseweb="tag"] {{
             color: {COLORS["brand_primary"]} !important;
-            background-color: #E9FEEA !important;
-            border-color: #CDF7D3 !important;
+            background-color: #F1F3E6 !important;
+            border-color: #DDE2C1 !important;
         }}
 
         .notice {{
@@ -287,28 +288,15 @@ def notice(message: str, *, kind: str = "info") -> None:
     )
 
 
-def style_figure(fig: go.Figure, title: str, height: int = 360) -> go.Figure:
-    fig.update_layout(
-        title={"text": title, "font": {"size": 18, "color": COLORS["text_primary"]}},
-        height=height,
-        margin=dict(l=10, r=10, t=54, b=10),
-        paper_bgcolor=COLORS["background"],
-        plot_bgcolor="#FAFBFA",
-        font={"family": "Inter, sans-serif", "color": COLORS["text_primary"]},
-        colorway=CHART_COLORS,
-        legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "right", "x": 1},
-        hoverlabel={"bgcolor": COLORS["text_primary"], "font": {"color": "#FFFFFF", "family": "Inter, sans-serif"}},
-    )
-    fig.update_xaxes(gridcolor=COLORS["border"], zeroline=False, linecolor=COLORS["border"])
-    fig.update_yaxes(gridcolor=COLORS["border"], zeroline=False, linecolor=COLORS["border"])
-    return fig
+def chart_source(df: pl.DataFrame, columns: list[str]) -> pd.DataFrame:
+    source = df.select(columns).to_pandas()
+    for column in columns:
+        if column in source.columns and source[column].dtype == object:
+            source[column] = source[column].map(lambda value: float(value) if isinstance(value, Decimal) else value)
+    return source
 
 
-def color_sequence(length: int) -> list[str]:
-    return [CHART_COLORS[index % len(CHART_COLORS)] for index in range(length)]
-
-
-def plot_bar(
+def pill_bar_chart(
     df: pl.DataFrame,
     x: str,
     y: str,
@@ -316,30 +304,188 @@ def plot_bar(
     *,
     orientation: str = "v",
     color: str | list[str] | None = None,
-) -> go.Figure:
-    marker_color = color if color is not None else COLORS["brand_primary"]
-    marker = {"color": marker_color, "line": {"color": "rgba(0,0,0,0)", "width": 0}}
-    if orientation == "h":
-        fig = go.Figure(go.Bar(x=to_float_list(df[y].to_list()), y=df[x].to_list(), orientation="h", marker=marker))
+    text: str | None = None,
+    integer_axis: bool = False,
+) -> alt.Chart:
+    columns = [x, y] + ([text] if text else [])
+    source = chart_source(df, columns)
+
+    if isinstance(color, list):
+        source["_color"] = color
+        color_encoding = alt.Color("_color:N", scale=None, legend=None)
     else:
-        fig = go.Figure(go.Bar(x=df[x].to_list(), y=to_float_list(df[y].to_list()), marker=marker))
-    return style_figure(fig, title)
+        color_encoding = alt.value(color or COLORS["brand_primary"])
 
+    value_axis = alt.Axis(grid=True, format="d") if integer_axis else alt.Axis(grid=True)
 
-def plot_line(df: pl.DataFrame, x: str, ys: list[tuple[str, str]], title: str) -> go.Figure:
-    fig = go.Figure()
-    for index, (column, label) in enumerate(ys):
-        fig.add_trace(
-            go.Scatter(
-                x=df[x].to_list(),
-                y=to_float_list(df[column].to_list()),
-                mode="lines+markers",
-                name=label,
-                line={"color": CHART_COLORS[index % len(CHART_COLORS)], "width": 3},
-                marker={"size": 8},
-            )
+    bar = alt.Chart(source).mark_bar(cornerRadius=16, opacity=0.92).encode(color=color_encoding)
+    if orientation == "h":
+        bar = bar.encode(
+            x=alt.X(f"{y}:Q", title=None, axis=value_axis),
+            y=alt.Y(f"{x}:N", title=None, sort=None, axis=alt.Axis(labelLimit=220)),
+            tooltip=[alt.Tooltip(f"{x}:N"), alt.Tooltip(f"{y}:Q")],
         )
-    return style_figure(fig, title, height=380)
+        label = None
+        if text:
+            label = alt.Chart(source).mark_text(align="left", dx=6, color=COLORS["text_secondary"], font="Inter").encode(
+                x=alt.X(f"{y}:Q"), y=alt.Y(f"{x}:N", sort=None), text=alt.Text(f"{text}:N")
+            )
+    else:
+        bar = bar.encode(
+            x=alt.X(f"{x}:N", title=None, sort=None, axis=alt.Axis(labelAngle=0, labelLimit=120)),
+            y=alt.Y(f"{y}:Q", title=None, axis=value_axis),
+            tooltip=[alt.Tooltip(f"{x}:N"), alt.Tooltip(f"{y}:Q")],
+        )
+        label = None
+        if text:
+            label = alt.Chart(source).mark_text(dy=-8, color=COLORS["text_secondary"], font="Inter").encode(
+                x=alt.X(f"{x}:N", sort=None), y=alt.Y(f"{y}:Q"), text=alt.Text(f"{text}:N")
+            )
+
+    chart = bar if label is None else bar + label
+    return (
+        chart.properties(title=title, height=320)
+        .configure_title(font="Inter", fontSize=18, color=COLORS["text_primary"], anchor="start")
+        .configure_axis(
+            labelFont="Inter",
+            titleFont="Inter",
+            labelColor=COLORS["text_secondary"],
+            titleColor=COLORS["text_secondary"],
+            gridColor=COLORS["border"],
+            domain=False,
+            tickColor=COLORS["border"],
+        )
+        .configure_view(strokeOpacity=0)
+    )
+
+
+def configure_altair(chart: alt.Chart | alt.LayerChart, title: str, height: int = 320) -> alt.Chart | alt.LayerChart:
+    return (
+        chart.properties(title=title, height=height)
+        .configure_title(font="Inter", fontSize=18, color=COLORS["text_primary"], anchor="start")
+        .configure_axis(
+            labelFont="Inter",
+            titleFont="Inter",
+            labelColor=COLORS["text_secondary"],
+            titleColor=COLORS["text_secondary"],
+            gridColor=COLORS["border"],
+            domain=False,
+            tickColor=COLORS["border"],
+        )
+        .configure_legend(labelFont="Inter", titleFont="Inter", labelColor=COLORS["text_secondary"], orient="top", title=None)
+        .configure_view(strokeOpacity=0)
+    )
+
+
+def line_y_scale(values: pd.Series) -> alt.Scale:
+    min_value = float(values.min())
+    max_value = float(values.max())
+    if min_value >= 0 and max_value > 0:
+        padding = (max_value - min_value) * 0.08 or max_value * 0.08
+        return alt.Scale(domain=[max(0, min_value - padding), max_value + padding], zero=False)
+    return alt.Scale(zero=False)
+
+
+def line_chart(df: pl.DataFrame, x: str, ys: list[tuple[str, str]], title: str) -> alt.Chart:
+    source = chart_source(df, [x, *[column for column, _ in ys]]).melt(id_vars=x, var_name="metric", value_name="value")
+    labels = {column: label for column, label in ys}
+    source["metric_label"] = source["metric"].map(labels)
+    chart = (
+        alt.Chart(source)
+        .mark_line(point=alt.OverlayMarkDef(size=70, filled=True), strokeWidth=3, interpolate="monotone")
+        .encode(
+            x=alt.X(f"{x}:N", title=None, sort=None, axis=alt.Axis(labelAngle=0)),
+            y=alt.Y("value:Q", title=None, axis=alt.Axis(grid=True), scale=line_y_scale(source["value"])),
+            color=alt.Color(
+                "metric_label:N",
+                scale=alt.Scale(domain=[label for _, label in ys], range=CHART_COLORS[: len(ys)]),
+                legend=alt.Legend(orient="top", title=None),
+            ),
+            tooltip=[alt.Tooltip(f"{x}:N"), alt.Tooltip("metric_label:N", title="Métrica"), alt.Tooltip("value:Q", title="Valor")],
+        )
+    )
+    return configure_altair(chart, title, height=360)
+
+
+def render_line_chart(*args: Any, **kwargs: Any) -> None:
+    st.altair_chart(line_chart(*args, **kwargs), use_container_width=True)
+
+
+def grouped_pill_bar_chart(
+    df: pl.DataFrame,
+    x: str,
+    group: str,
+    y: str,
+    title: str,
+    *,
+    color_map: dict[str, str],
+) -> alt.Chart:
+    source = chart_source(df, [x, group, y])
+    return (
+        alt.Chart(source)
+        .mark_bar(cornerRadius=12, opacity=0.92)
+        .encode(
+            x=alt.X(f"{x}:N", title=None, sort=None, axis=alt.Axis(labelAngle=0, labelLimit=120)),
+            xOffset=alt.XOffset(f"{group}:N"),
+            y=alt.Y(f"{y}:Q", title=None, axis=alt.Axis(grid=True)),
+            color=alt.Color(
+                f"{group}:N",
+                scale=alt.Scale(domain=list(color_map.keys()), range=list(color_map.values())),
+                legend=alt.Legend(orient="top", title=None),
+            ),
+            tooltip=[alt.Tooltip(f"{x}:N"), alt.Tooltip(f"{group}:N"), alt.Tooltip(f"{y}:Q")],
+        )
+        .properties(title=title, height=320)
+        .configure_title(font="Inter", fontSize=18, color=COLORS["text_primary"], anchor="start")
+        .configure_axis(
+            labelFont="Inter",
+            titleFont="Inter",
+            labelColor=COLORS["text_secondary"],
+            titleColor=COLORS["text_secondary"],
+            gridColor=COLORS["border"],
+            domain=False,
+            tickColor=COLORS["border"],
+        )
+        .configure_legend(labelFont="Inter", titleFont="Inter", labelColor=COLORS["text_secondary"])
+        .configure_view(strokeOpacity=0)
+    )
+
+
+def histogram_chart(df: pl.DataFrame, column: str, title: str, *, bins: int = 20) -> alt.Chart:
+    source = chart_source(df, [column])
+    return (
+        alt.Chart(source)
+        .mark_bar(cornerRadius=12, opacity=0.92, color=COLORS["brand_primary"])
+        .encode(
+            x=alt.X(f"{column}:Q", bin=alt.Bin(maxbins=bins), title="Dias", axis=alt.Axis(grid=False)),
+            y=alt.Y("count():Q", title="Compradores", axis=alt.Axis(grid=True)),
+            tooltip=[alt.Tooltip(f"{column}:Q", bin=True, title="Dias"), alt.Tooltip("count():Q", title="Compradores")],
+        )
+        .properties(title=title, height=320)
+        .configure_title(font="Inter", fontSize=18, color=COLORS["text_primary"], anchor="start")
+        .configure_axis(
+            labelFont="Inter",
+            titleFont="Inter",
+            labelColor=COLORS["text_secondary"],
+            titleColor=COLORS["text_secondary"],
+            gridColor=COLORS["border"],
+            domain=False,
+            tickColor=COLORS["border"],
+        )
+        .configure_view(strokeOpacity=0)
+    )
+
+
+def render_pill_bar(*args: Any, **kwargs: Any) -> None:
+    st.altair_chart(pill_bar_chart(*args, **kwargs), use_container_width=True)
+
+
+def render_grouped_pill_bar(*args: Any, **kwargs: Any) -> None:
+    st.altair_chart(grouped_pill_bar_chart(*args, **kwargs), use_container_width=True)
+
+
+def render_histogram(*args: Any, **kwargs: Any) -> None:
+    st.altair_chart(histogram_chart(*args, **kwargs), use_container_width=True)
 
 
 # -----------------------------------------------------------------------------
@@ -525,20 +671,14 @@ def render_financial_results(mart: pl.DataFrame) -> None:
 
     left, right = st.columns([2, 1])
     with left:
-        st.plotly_chart(
-            plot_line(
-                monthly,
-                "year_month",
-                [("recognized_revenue", "Receita Reconhecida"), ("gross_order_value", "Valor Bruto de Pedidos")],
-                "Receita Reconhecida vs Valor Bruto por mês",
-            ),
-            use_container_width=True,
+        render_line_chart(
+            monthly,
+            "year_month",
+            [("recognized_revenue", "Receita Reconhecida"), ("gross_order_value", "Valor Bruto de Pedidos")],
+            "Receita Reconhecida vs Valor Bruto por mês",
         )
     with right:
-        st.plotly_chart(
-            plot_line(monthly, "year_month", [("average_order_value", "Ticket Médio")], "Ticket Médio por mês"),
-            use_container_width=True,
-        )
+        render_line_chart(monthly, "year_month", [("average_order_value", "Ticket Médio")], "Ticket Médio por mês")
 
     revenue_by_payment = (
         mart.filter(pl.col("is_revenue_recognized"))
@@ -547,10 +687,7 @@ def render_financial_results(mart: pl.DataFrame) -> None:
         .with_columns(labeled_expr("payment_method", PAYMENT_METHOD_LABELS, "payment_method_label"))
         .sort("recognized_revenue", descending=True)
     )
-    st.plotly_chart(
-        plot_bar(revenue_by_payment, "payment_method_label", "recognized_revenue", "Receita Reconhecida por método de pagamento"),
-        use_container_width=True,
-    )
+    render_pill_bar(revenue_by_payment, "payment_method_label", "recognized_revenue", "Receita Reconhecida por método de pagamento")
 
 
 def render_order_lifecycle(mart: pl.DataFrame) -> None:
@@ -571,9 +708,8 @@ def render_order_lifecycle(mart: pl.DataFrame) -> None:
 
     with left:
         status_colors = [STATUS_COLORS.get(label, COLORS["brand_primary"]) for label in status_distribution["status_label"].to_list()]
-        fig = plot_bar(status_distribution, "status_label", "orders", "Pedidos por status", color=status_colors)
-        fig.update_traces(text=[pct(value) for value in status_distribution["share"].to_list()], textposition="outside")
-        st.plotly_chart(fig, use_container_width=True)
+        status_distribution = status_distribution.with_columns(pl.Series("share_label", [pct(value) for value in status_distribution["share"].to_list()]))
+        render_pill_bar(status_distribution, "status_label", "orders", "Pedidos por status", color=status_colors, text="share_label")
 
     lifecycle_by_month = (
         mart.filter(pl.col("status").is_in(["cancelled", "refunded"]))
@@ -584,20 +720,14 @@ def render_order_lifecycle(mart: pl.DataFrame) -> None:
     )
 
     with right:
-        fig = go.Figure()
-        for index, status_label in enumerate(lifecycle_by_month["status_label"].unique().to_list()):
-            data = lifecycle_by_month.filter(pl.col("status_label") == status_label)
-            fig.add_trace(
-                go.Bar(
-                    x=data["year_month"].to_list(),
-                    y=data["orders"].to_list(),
-                    name=status_label,
-                    marker={"color": STATUS_COLORS.get(status_label, CHART_COLORS[index % len(CHART_COLORS)])},
-                )
-            )
-        fig = style_figure(fig, "Cancelamentos e reembolsos por mês")
-        fig.update_layout(barmode="group")
-        st.plotly_chart(fig, use_container_width=True)
+        render_grouped_pill_bar(
+            lifecycle_by_month,
+            "year_month",
+            "status_label",
+            "orders",
+            "Cancelamentos e reembolsos por mês",
+            color_map=STATUS_COLORS,
+        )
 
 
 def render_buyer_behavior(buyers: pl.DataFrame) -> None:
@@ -620,21 +750,11 @@ def render_buyer_behavior(buyers: pl.DataFrame) -> None:
     )
 
     with left:
-        fig = plot_bar(recurrence, "order_bucket", "buyers", "Compradores por recorrência")
-        fig.update_traces(text=[pct(value) for value in recurrence["share"].to_list()], textposition="outside")
-        st.plotly_chart(fig, use_container_width=True)
+        recurrence = recurrence.with_columns(pl.Series("share_label", [pct(value) for value in recurrence["share"].to_list()]))
+        render_pill_bar(recurrence, "order_bucket", "buyers", "Compradores por recorrência", text="share_label")
 
     with right:
-        fig = go.Figure(
-            go.Histogram(
-                x=buyers["days_since_registration_to_first_order"].to_list(),
-                nbinsx=20,
-                marker_color=COLORS["brand_primary"],
-            )
-        )
-        fig = style_figure(fig, "Dias entre cadastro e primeira compra")
-        fig.update_layout(xaxis_title="Dias", yaxis_title="Compradores")
-        st.plotly_chart(fig, use_container_width=True)
+        render_histogram(buyers, "days_since_registration_to_first_order", "Dias entre cadastro e primeira compra")
 
 
 def render_segmentation(buyers: pl.DataFrame) -> None:
@@ -661,11 +781,11 @@ def render_segmentation(buyers: pl.DataFrame) -> None:
 
     col1, col2, col3 = st.columns(3)
     with col1:
-        st.plotly_chart(plot_bar(segment, "segment_label", "buyers", "Compradores por segmento", color="#6BAFA7"), use_container_width=True)
+        render_pill_bar(segment, "segment_label", "buyers", "Compradores por segmento", color="#587e89")
     with col2:
-        st.plotly_chart(plot_bar(segment, "segment_label", "recognized_revenue", "Receita por segmento", color=COLORS["brand_primary"]), use_container_width=True)
+        render_pill_bar(segment, "segment_label", "recognized_revenue", "Receita por segmento", color=COLORS["brand_primary"])
     with col3:
-        st.plotly_chart(plot_bar(segment, "segment_label", "average_order_value", "Ticket Médio por segmento", color="#D8B56D"), use_container_width=True)
+        render_pill_bar(segment, "segment_label", "average_order_value", "Ticket Médio por segmento", color="#af714e")
 
 
 def render_geography(mart: pl.DataFrame) -> None:
@@ -686,9 +806,9 @@ def render_geography(mart: pl.DataFrame) -> None:
     )
 
     with left:
-        st.plotly_chart(plot_bar(state_geo, "customer_state", "gross_order_value", "Valor Bruto de Pedidos por estado"), use_container_width=True)
+        render_pill_bar(state_geo, "customer_state", "gross_order_value", "Valor Bruto de Pedidos por estado")
     with right:
-        st.plotly_chart(plot_bar(city_geo, "customer_city", "gross_order_value", "Top cidades por Valor Bruto", orientation="h"), use_container_width=True)
+        render_pill_bar(city_geo, "customer_city", "gross_order_value", "Top cidades por Valor Bruto", orientation="h")
 
 
 def render_acquisition(buyers: pl.DataFrame) -> None:
@@ -709,9 +829,9 @@ def render_acquisition(buyers: pl.DataFrame) -> None:
     )
 
     with left:
-        st.plotly_chart(plot_bar(buyers_by_registration_month, "created_month", "buyers", "Compradores por mês de cadastro"), use_container_width=True)
+        render_pill_bar(buyers_by_registration_month, "created_month", "buyers", "Compradores por mês de cadastro")
     with right:
-        st.plotly_chart(plot_bar(buyers_by_first_purchase_month, "first_order_month", "buyers", "Primeiras compras por mês"), use_container_width=True)
+        render_pill_bar(buyers_by_first_purchase_month, "first_order_month", "buyers", "Primeiras compras por mês")
 
 
 def render_buyer_ranking(buyers: pl.DataFrame) -> None:
@@ -869,10 +989,20 @@ def render_anomaly_charts(quarantine: pl.DataFrame) -> pl.DataFrame:
 
     left, right = st.columns(2)
     with left:
-        st.plotly_chart(plot_bar(anomaly_counts, "anomalies", "records", "Registros por tipo de anomalia", orientation="h"), use_container_width=True)
+        render_pill_bar(
+            anomaly_counts,
+            "anomalies",
+            "records",
+            "Registros por tipo de anomalia",
+            orientation="h",
+            color="#af714e",
+            integer_axis=True,
+        )
     with right:
         by_dataset = quarantine.group_by("dataset").agg(pl.len().alias("records")).sort("records", descending=True)
-        st.plotly_chart(plot_bar(by_dataset, "dataset", "records", "Registros quarentenados por dataset"), use_container_width=True)
+        _, chart_col = st.columns([1, 2])
+        with chart_col:
+            render_pill_bar(by_dataset, "dataset", "records", "Registros quarentenados por dataset", color="#587e89", integer_axis=True)
 
     return anomaly_counts
 
@@ -948,6 +1078,8 @@ def styled_quarantine_table(df: pl.DataFrame, dataset: str) -> pd.io.formats.sty
 
     display = table.copy()
     display["anomalies"] = display["anomalies"].apply(format_anomalies_for_display)
+    if "is_anomaly" in display.columns:
+        display = display.drop(columns=["is_anomaly"])
 
     def highlight(_: pd.DataFrame) -> pd.DataFrame:
         styles = pd.DataFrame("", index=display.index, columns=display.columns)
@@ -998,6 +1130,45 @@ def render_quarantine_review(orders: pl.DataFrame, customers: pl.DataFrame, anom
         st.dataframe(styled_quarantine_table(filtered_customers, "customers"), use_container_width=True, hide_index=True)
 
 
+def gold_mart_anomalies() -> pl.DataFrame:
+    return read_optional(QUARANTINE_DIR / "mart_orders_anomalies.parquet")
+
+
+def styled_gold_mart_anomalies(df: pl.DataFrame) -> pd.io.formats.style.Styler:
+    table = df.to_pandas()
+    if "anomalies" in table.columns:
+        table["anomalies"] = table["anomalies"].apply(format_anomalies_for_display)
+
+    if "is_anomaly" in table.columns:
+        table = table.drop(columns=["is_anomaly"])
+
+    highlighted = {"order_id", "customer_id", "order_date", "created_at", "anomalies"}
+    return table.style.apply(
+        lambda _: pd.DataFrame(
+            [[HIGHLIGHT_ANOMALY if column in highlighted else "" for column in table.columns] for _ in table.index],
+            index=table.index,
+            columns=table.columns,
+        ),
+        axis=None,
+    )
+
+
+def render_gold_anomaly_review() -> None:
+    anomalies = gold_mart_anomalies()
+    if anomalies.is_empty():
+        return
+
+    st.markdown("### Anomalias derivadas na Gold")
+    notice(
+        "Estas anomalias aparecem após o enriquecimento do mart, quando datas de pedido são comparadas com a data de cadastro do cliente.",
+        kind="warning",
+    )
+
+    if "order_id" in anomalies.columns:
+        anomalies = anomalies.sort("order_id")
+    st.dataframe(styled_gold_mart_anomalies(anomalies), use_container_width=True, hide_index=True)
+
+
 def render_treatment_notes() -> None:
     with st.expander("Decisões de tratamento destacadas"):
         st.markdown(
@@ -1024,6 +1195,7 @@ def render_quality_tab() -> None:
 
     anomaly_counts = render_anomaly_charts(quarantine)
     render_quarantine_review(orders_q, customers_q, anomaly_counts)
+    render_gold_anomaly_review()
     render_treatment_notes()
 
 
@@ -1044,21 +1216,32 @@ def render_lineage_flow() -> None:
                     "pad": 26,
                     "thickness": 20,
                     "line": {"color": COLORS["border"], "width": 1},
-                    "label": ["CSV bruto", "Bronze", "Silver", "Quarentena", "Gold", "Dashboard"],
-                    "color": ["#F2F4F3", "#DDEFE7", "#CFE8DF", "#FFF4CC", "#BFE3DD", "#8FD996"],
+                    "label": ["CSV bruto", "Bronze", "Silver", "Gold", "Dashboard", "Anomalias Silver", "Anomalias Gold", "Quarentena"],
+                    "color": ["#F2F4F3", "#DDEFE7", "#CFE8DF", "#BFE3DD", "#8FD996", "#FFF4CC", "#F6E1D7", "#F0E6D2"],
                 },
                 link={
-                    "source": [0, 1, 2, 2, 4],
-                    "target": [1, 2, 3, 4, 5],
-                    "value": [2, 2, 1, 2, 2],
-                    "color": ["rgba(22,138,43,0.12)", "rgba(22,138,43,0.16)", "rgba(216,181,109,0.35)", "rgba(36,131,123,0.22)", "rgba(22,138,43,0.24)"],
+                    "source": [0, 1, 2, 2, 3, 3, 5, 6],
+                    "target": [1, 2, 3, 5, 4, 6, 7, 7],
+                    "value": [2, 2, 2, 1, 2, 1, 1, 1],
+                    "color": [
+                        "rgba(102,128,11,0.12)",
+                        "rgba(102,128,11,0.16)",
+                        "rgba(88,126,137,0.22)",
+                        "rgba(175,113,78,0.24)",
+                        "rgba(102,128,11,0.24)",
+                        "rgba(175,113,78,0.20)",
+                        "rgba(175,113,78,0.28)",
+                        "rgba(175,113,78,0.24)",
+                    ],
                 },
             )
         ]
     )
-    fig = style_figure(fig, "Linhagem da pipeline", height=320)
     fig.update_layout(
+        title={"text": "Linhagem da pipeline", "font": {"size": 18, "color": COLORS["text_primary"]}},
+        height=320,
         margin=dict(l=10, r=10, t=48, b=10),
+        paper_bgcolor=COLORS["background"],
         font={"family": "Inter, sans-serif", "size": 13, "color": COLORS["text_primary"]},
     )
     st.plotly_chart(fig, use_container_width=True)
@@ -1076,14 +1259,24 @@ def render_lineage_flow() -> None:
                 "Arquivos principais": "orders.parquet, customers_operational.parquet, customers_analytics.parquet",
             },
             {
-                "Camada": "Quarentena",
-                "Papel": "Isolar registros com anomalias para revisão manual.",
+                "Camada": "Anomalias Silver",
+                "Papel": "Detectar problemas linha-a-linha ou duplicatas inconsistentes durante validação Silver.",
                 "Arquivos principais": "orders_with_anomalies.parquet, customers_with_anomalies.parquet",
             },
             {
                 "Camada": "Gold",
                 "Papel": "Publicar modelos prontos para consumo analítico.",
                 "Arquivos principais": "fact_orders, dim_customers, mart_orders_enriched, buyer_metrics",
+            },
+            {
+                "Camada": "Anomalias Gold",
+                "Papel": "Evidenciar inconsistências derivadas que só aparecem após modelagem analítica.",
+                "Arquivos principais": "Verificações sobre buyer_metrics",
+            },
+            {
+                "Camada": "Quarentena",
+                "Papel": "Centralizar anomalias Silver e Gold para revisão manual.",
+                "Arquivos principais": "orders_with_anomalies, customers_with_anomalies, mart_orders_anomalies",
             },
         ]
     )
@@ -1131,18 +1324,16 @@ def render_privacy_treatment_table() -> None:
     treatments = privacy_treatments()
 
     counts = treatments.group_by("Tratamento").agg(pl.len().alias("Campos")).sort("Tratamento")
-    colors = {"Reduzido": "#6BAFA7", "Removido": "#D8B56D", "Mantido": COLORS["brand_primary"]}
-    fig = go.Figure(
-        go.Bar(
-            x=counts["Tratamento"].to_list(),
-            y=counts["Campos"].to_list(),
-            marker={"color": [colors.get(item, COLORS["brand_primary"]) for item in counts["Tratamento"].to_list()]},
-            text=counts["Campos"].to_list(),
-            textposition="outside",
-        )
+    colors = {"Reduzido": "#587e89", "Removido": "#af714e", "Mantido": "#718b6a"}
+    counts = counts.with_columns(pl.col("Campos").cast(pl.String).alias("Campos_label"))
+    render_pill_bar(
+        counts,
+        "Tratamento",
+        "Campos",
+        "Resumo de minimização de dados",
+        color=[colors.get(item, COLORS["brand_primary"]) for item in counts["Tratamento"].to_list()],
+        text="Campos_label",
     )
-    fig = style_figure(fig, "Resumo de minimização de dados", height=300)
-    st.plotly_chart(fig, use_container_width=True)
 
     st.dataframe(treatments, use_container_width=True, hide_index=True)
 
