@@ -1028,21 +1028,192 @@ def render_quality_tab() -> None:
 
 
 # -----------------------------------------------------------------------------
-# Privacy placeholder and app shell
+# Privacy and lineage tab
 # -----------------------------------------------------------------------------
 
 
-def render_privacy_placeholder() -> None:
-    st.subheader("Privacidade & Linhagem")
-    notice("Esta seção fica para um segundo momento. A prioridade atual é concluir Negócio e Qualidade dos Dados.")
-    st.markdown(
-        """
-        Planejado:
-        - diagrama Raw CSV → Bronze → Silver → Gold → Dashboard;
-        - tabela de campos sensíveis e tratamento aplicado;
-        - explicação da separação entre projeção operacional e projeção analítica.
-        """
+def render_lineage_flow() -> None:
+    st.markdown("### Fluxo de dados")
+
+    fig = go.Figure(
+        data=[
+            go.Sankey(
+                arrangement="snap",
+                textfont={"color": COLORS["text_primary"], "size": 14, "family": "Inter, sans-serif"},
+                node={
+                    "pad": 26,
+                    "thickness": 20,
+                    "line": {"color": COLORS["border"], "width": 1},
+                    "label": ["CSV bruto", "Bronze", "Silver", "Quarentena", "Gold", "Dashboard"],
+                    "color": ["#F2F4F3", "#DDEFE7", "#CFE8DF", "#FFF4CC", "#BFE3DD", "#8FD996"],
+                },
+                link={
+                    "source": [0, 1, 2, 2, 4],
+                    "target": [1, 2, 3, 4, 5],
+                    "value": [2, 2, 1, 2, 2],
+                    "color": ["rgba(22,138,43,0.12)", "rgba(22,138,43,0.16)", "rgba(216,181,109,0.35)", "rgba(36,131,123,0.22)", "rgba(22,138,43,0.24)"],
+                },
+            )
+        ]
     )
+    fig = style_figure(fig, "Linhagem da pipeline", height=320)
+    fig.update_layout(
+        margin=dict(l=10, r=10, t=48, b=10),
+        font={"family": "Inter, sans-serif", "size": 13, "color": COLORS["text_primary"]},
+    )
+    st.plotly_chart(fig, use_container_width=True)
+
+    layers = pl.DataFrame(
+        [
+            {
+                "Camada": "Bronze",
+                "Papel": "Preservar entrada bruta em Parquet com linhagem de ingestão.",
+                "Arquivos principais": "customers.parquet, orders.parquet",
+            },
+            {
+                "Camada": "Silver",
+                "Papel": "Limpar, padronizar, validar e separar registros anômalos.",
+                "Arquivos principais": "orders.parquet, customers_operational.parquet, customers_analytics.parquet",
+            },
+            {
+                "Camada": "Quarentena",
+                "Papel": "Isolar registros com anomalias para revisão manual.",
+                "Arquivos principais": "orders_with_anomalies.parquet, customers_with_anomalies.parquet",
+            },
+            {
+                "Camada": "Gold",
+                "Papel": "Publicar modelos prontos para consumo analítico.",
+                "Arquivos principais": "fact_orders, dim_customers, mart_orders_enriched, buyer_metrics",
+            },
+        ]
+    )
+    st.dataframe(layers, use_container_width=True, hide_index=True)
+
+
+def render_projection_split() -> None:
+    st.markdown("### Separação de projeções de clientes")
+    left, right = st.columns(2)
+
+    with left:
+        metric_card("Projeção operacional", "PII completa", caption="Uso restrito para necessidades operacionais e legais")
+        st.markdown(
+            """
+            Mantém campos como nome completo, CPF hash, e-mail e telefone.
+            Essa projeção existe para cenários em que a identificação do cliente é necessária.
+            """
+        )
+
+    with right:
+        metric_card("Projeção analítica", "Dados minimizados", caption="Base usada pela Gold e pelo dashboard")
+        st.markdown(
+            """
+            Remove ou reduz dados pessoais antes do consumo analítico.
+            A camada Gold consome essa projeção para evitar exposição desnecessária.
+            """
+        )
+
+
+def privacy_treatments() -> pl.DataFrame:
+    return pl.DataFrame(
+        [
+            {"Campo original": "name", "Tratamento": "Reduzido", "Saída analítica": "first_name", "Motivo": "Permite análises leves sem expor nome completo."},
+            {"Campo original": "cpf_hash", "Tratamento": "Removido", "Saída analítica": "—", "Motivo": "Identificador sensível sem utilidade direta para BI."},
+            {"Campo original": "email", "Tratamento": "Reduzido", "Saída analítica": "email_domain", "Motivo": "Permite inferir segmento sem expor endereço completo."},
+            {"Campo original": "phone", "Tratamento": "Reduzido", "Saída analítica": "phone_ddd", "Motivo": "Preserva sinal geográfico amplo sem expor telefone completo."},
+            {"Campo original": "address", "Tratamento": "Removido", "Saída analítica": "—", "Motivo": "Endereço completo não é necessário para as análises propostas."},
+            {"Campo original": "city, state", "Tratamento": "Mantido", "Saída analítica": "city, state", "Motivo": "Apoiam análise geográfica com granularidade adequada ao dashboard."},
+        ]
+    )
+
+
+def render_privacy_treatment_table() -> None:
+    st.markdown("### Tratamento de campos sensíveis")
+    treatments = privacy_treatments()
+
+    counts = treatments.group_by("Tratamento").agg(pl.len().alias("Campos")).sort("Tratamento")
+    colors = {"Reduzido": "#6BAFA7", "Removido": "#D8B56D", "Mantido": COLORS["brand_primary"]}
+    fig = go.Figure(
+        go.Bar(
+            x=counts["Tratamento"].to_list(),
+            y=counts["Campos"].to_list(),
+            marker={"color": [colors.get(item, COLORS["brand_primary"]) for item in counts["Tratamento"].to_list()]},
+            text=counts["Campos"].to_list(),
+            textposition="outside",
+        )
+    )
+    fig = style_figure(fig, "Resumo de minimização de dados", height=300)
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.dataframe(treatments, use_container_width=True, hide_index=True)
+
+
+def render_gold_exposure() -> None:
+    st.markdown("### O que a camada Gold expõe")
+
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        metric_card("Identificação", "Técnica", caption="customer_id e order_id")
+    with col2:
+        metric_card("PII direta", "Removida", caption="CPF, nome/e-mail/telefone completos")
+    with col3:
+        metric_card("Uso analítico", "Mantido", caption="geografia, segmento e métricas")
+
+    col1, col2 = st.columns(2)
+    with col1:
+        st.markdown(
+            """
+            **Exposto para análise**
+            - Identificadores técnicos (`customer_id`, `order_id`)
+            - Primeiro nome
+            - Domínio de e-mail
+            - DDD do telefone
+            - Cidade e estado
+            - Métricas financeiras e comportamentais
+            - Segmento inferido
+            """
+        )
+
+    with col2:
+        st.markdown(
+            """
+            **Não exposto na Gold analítica**
+            - CPF hash
+            - Nome completo
+            - E-mail completo
+            - Telefone completo
+            - Endereço completo
+            - Metadados técnicos de linhagem
+            """
+        )
+
+    notice(
+        "Os metadados de linhagem são úteis em Bronze/Silver para rastreabilidade e reprocessamento, mas são removidos da Gold para manter os modelos de consumo mais limpos."
+    )
+
+
+def render_production_note() -> None:
+    st.markdown("### Como isso evoluiria em produção")
+    notice(
+        "Neste projeto, a separação entre projeção operacional e analítica é materializada em arquivos distintos. "
+        "Em produção, a mesma intenção poderia ser implementada com controle de acesso por coluna, políticas de masking, auditoria de acesso e catálogo de dados.",
+        kind="warning",
+    )
+
+
+def render_privacy_tab() -> None:
+    st.subheader("Privacidade & Linhagem")
+    st.caption("De onde o dado veio, como foi tratado e por que a camada analítica expõe apenas o necessário.")
+
+    render_lineage_flow()
+    render_projection_split()
+    render_privacy_treatment_table()
+    render_gold_exposure()
+    render_production_note()
+
+
+# -----------------------------------------------------------------------------
+# App shell
+# -----------------------------------------------------------------------------
 
 
 def render_navigation() -> str:
@@ -1068,7 +1239,7 @@ def main() -> None:
     elif page == "Qualidade dos Dados":
         render_quality_tab()
     else:
-        render_privacy_placeholder()
+        render_privacy_tab()
 
 
 if __name__ == "__main__":
