@@ -17,6 +17,9 @@ uv run python main.py
 uv run python main.py --stage ingest
 uv run python main.py --stage transform
 uv run python main.py --stage model
+
+# Dashboard analítico
+uv run streamlit run dashboard.py
 ```
 
 Os arquivos gerados estarão em `data/`, organizados por camada. Os CSVs finais para consumo ficam em `data/03_gold/`.
@@ -27,6 +30,7 @@ Os arquivos gerados estarão em `data/`, organizados por camada. Os CSVs finais 
 
 ```
 ├─ main.py                          # Ponto de entrada da pipeline
+├─ dashboard.py                     # Dashboard analítico (Streamlit)
 ├─ pipeline/    
 │  ├── config.py                    # Caminhos centralizados (configurável via env)
 │  ├── types.py                     # Tipos compartilhados (ex: contrato dados limpos + anomalias)
@@ -121,6 +125,14 @@ Os metadados de linhagem são **descartados** nesta camada para manter o schema 
 | `fact_orders` | Fato | Pedidos com `year_month` pré-calculado para facilitar consultas de BI |
 | `dim_customers` | Dimensão | Clientes com `inferred_customer_segment` (corporate, personal, unknown) derivado do domínio de e-mail |
 | `mart_orders_enriched` | Mart | Join fato + dimensão com métricas analíticas derivadas: `is_first_order`, `days_since_registration_at_order`, `is_revenue_recognized` |
+| `buyer_metrics` | Métricas | Agregação em granularidade de comprador, incluindo consolidação de comportamento de compra e retenção |
+
+#### Regras de Negócio Analíticas
+
+Para garantir consistência nas métricas, algumas definições canônicas foram estabelecidas na camada Gold:
+
+- **Comprador**: Diferente de um cliente genérico, um comprador é definido como um cliente que possui **pelo menos um pedido validado** no mart de negócio. A tabela `buyer_metrics` contém exclusivamente compradores.
+- **Comprador Recente (`is_recent_buyer`)**: Um comprador cujo último pedido ocorreu nos **últimos 30 dias**. Como o dataset provido é estático, a janela de 30 dias é ancorada retrospectivamente a partir da maior data de pedido (`max(order_date)`) presente em toda a base, garantindo que o cálculo reflita o estado mais recente dos dados simulados.
 
 ### Quarentena
 

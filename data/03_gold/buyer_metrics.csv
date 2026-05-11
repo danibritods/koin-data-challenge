@@ -1,0 +1,53 @@
+customer_id,customer_first_name,customer_city,customer_state,customer_status,customer_created_at,inferred_customer_segment,total_orders,first_order_date,last_order_date,gross_order_value,recognized_revenue,average_order_value,days_since_registration_to_first_order,is_recent_buyer
+C0001,Ana,Campinas,SP,active,2024-01-07,personal,5,2024-08-05,2024-09-09,3305.76,3004.54,661.15,211,true
+C0002,Bruno,Londrina,PR,active,2024-01-23,corporate,1,2024-09-08,2024-09-08,73.18,73.18,73.18,229,true
+C0003,Carla,Londrina,PR,inactive,2024-06-03,personal,4,2024-07-07,2024-09-13,2317.65,1066.94,579.41,34,true
+C0004,Diego,Curitiba,PR,active,2024-05-30,personal,1,2024-07-27,2024-07-27,795.42,0.00,795.42,58,false
+C0006,Gabriel,Belo Horizonte,MG,active,2024-06-03,personal,1,2024-08-10,2024-08-10,258.47,0.00,258.47,68,false
+C0007,Helena,Uberlândia,MG,active,2024-01-21,unknown,2,2024-07-02,2024-09-13,604.76,0.00,302.38,163,true
+C0008,Igor,Rio de Janeiro,RJ,inactive,2024-07-16,personal,3,2024-09-07,2024-09-10,1869.62,1137.51,623.21,53,true
+C0009,Juliana,Curitiba,PR,active,2024-06-11,personal,5,2024-08-19,2024-09-03,2842.43,917.95,568.49,69,true
+C0010,Lucas,Niterói,RJ,blocked,2024-06-28,personal,3,2024-07-04,2024-08-01,963.39,895.64,321.13,6,false
+C0012,Rafael,São Paulo,SP,active,2024-02-28,personal,1,2024-07-11,2024-07-11,588.78,0.00,588.78,134,false
+C0013,Patricia,Salvador,BA,inactive,2024-08-12,personal,2,2024-07-16,2024-07-17,1655.35,902.83,827.68,-27,false
+C0014,Thiago,Curitiba,PR,active,2024-02-06,personal,3,2024-07-09,2024-08-31,1402.26,280.76,467.42,154,true
+C0016,Rodrigo,Campinas,SP,inactive,2024-07-12,personal,1,2024-07-26,2024-07-26,801.29,801.29,801.29,14,false
+C0017,Beatriz,Campinas,SP,active,2024-04-08,corporate,3,2024-09-07,2024-09-25,963.33,963.33,321.11,152,true
+C0018,Eduardo,São Paulo,SP,active,2024-06-23,personal,4,2024-08-23,2024-09-09,994.49,339.38,248.62,61,true
+C0019,Larissa,Uberlândia,MG,active,2024-02-10,unknown,4,2024-07-27,2024-09-29,1907.90,1485.25,476.98,168,true
+C0020,Felipe,Campinas,SP,active,2024-08-10,personal,5,2024-07-02,2024-09-24,2073.43,1941.02,414.69,-39,true
+C0021,Aline,Santos,SP,active,2024-05-18,personal,4,2024-07-03,2024-09-23,1737.56,186.18,434.39,46,true
+C0022,Matheus,Belo Horizonte,MG,blocked,2024-08-12,personal,2,2024-08-10,2024-09-24,1504.26,1504.26,752.13,-2,true
+C0023,Vanessa,Campinas,SP,active,2024-07-06,corporate,1,2024-09-12,2024-09-12,298.68,298.68,298.68,68,true
+C0024,Gustavo,Curitiba,PR,active,2024-05-20,personal,1,2024-07-20,2024-07-20,660.31,660.31,660.31,61,false
+C0027,Priscila,Salvador,BA,active,2024-05-21,personal,1,2024-07-13,2024-07-13,314.11,314.11,314.11,53,false
+C0028,André,São Paulo,SP,blocked,2024-02-28,personal,2,2024-07-09,2024-09-16,1838.13,0.00,919.06,132,true
+C0029,Natália,Niterói,RJ,blocked,2024-06-20,corporate,7,2024-07-22,2024-09-07,3831.58,1512.45,547.37,32,true
+C0031,Bianca,Uberlândia,MG,active,2024-03-31,corporate,3,2024-08-03,2024-08-21,1160.19,740.89,386.73,125,false
+C0032,Leonardo,Uberlândia,MG,active,2024-07-05,personal,2,2024-07-10,2024-08-21,809.43,809.43,404.72,5,false
+C0033,Isabela,Curitiba,PR,active,2024-02-05,corporate,3,2024-07-29,2024-09-08,2174.46,0.00,724.82,175,true
+C0034,Marcelo,Campinas,SP,active,2024-04-23,personal,1,2024-09-22,2024-09-22,434.06,434.06,434.06,152,true
+C0035,Tatiane,Rio de Janeiro,RJ,inactive,2024-02-12,corporate,2,2024-08-02,2024-09-08,1528.51,763.63,764.26,172,true
+C0036,Vinicius,São Paulo,SP,inactive,2024-02-12,corporate,4,2024-07-10,2024-08-01,1625.72,582.27,406.43,149,false
+C0037,Leticia,Uberlândia,MG,active,2024-06-27,corporate,1,2024-07-06,2024-07-06,730.88,0.00,730.88,9,false
+C0038,Henrique,Salvador,BA,blocked,2024-07-07,personal,4,2024-08-18,2024-09-27,2829.47,2191.20,707.37,42,true
+C0039,Sofia,Londrina,PR,active,2024-08-23,personal,5,2024-07-15,2024-09-11,2232.68,1919.34,446.54,-39,true
+C0040,Daniel,Salvador,BA,blocked,2024-01-18,personal,3,2024-09-03,2024-09-24,1098.69,723.12,366.23,229,true
+C0041,Amanda,São Paulo,SP,active,2024-06-07,unknown,2,2024-09-01,2024-09-13,1364.18,0.00,682.09,86,true
+C0042,Murilo,Niterói,RJ,active,2024-02-22,personal,3,2024-07-09,2024-09-01,1320.13,1320.13,440.04,138,true
+C0043,Paula,Niterói,RJ,blocked,2024-04-27,personal,5,2024-07-11,2024-09-22,2982.23,1838.34,596.45,75,true
+C0044,Ricardo,Campinas,SP,active,2024-01-19,personal,4,2024-07-30,2024-08-18,2217.99,877.25,554.50,193,false
+C0046,Alexandre,Londrina,PR,active,2024-06-29,personal,2,2024-07-20,2024-08-26,520.81,92.98,260.40,21,false
+C0047,Luana,Londrina,PR,active,2024-03-17,personal,1,2024-07-19,2024-07-19,404.23,404.23,404.23,124,false
+C0048,Samuel,Londrina,PR,active,2024-02-09,personal,7,2024-07-12,2024-09-09,4251.25,2895.61,607.32,154,true
+C0049,Mirela,Niterói,RJ,inactive,2024-05-09,corporate,2,2024-09-02,2024-09-08,977.42,977.42,488.71,116,true
+C0050,Otávio,Niterói,RJ,active,2024-01-12,personal,2,2024-08-24,2024-09-05,700.68,700.68,350.34,225,true
+C0051,Ana,Curitiba,PR,active,2024-05-21,corporate,3,2024-07-06,2024-09-28,727.29,346.16,242.43,46,true
+C0053,Carla,São Paulo,SP,active,2024-03-19,personal,4,2024-07-19,2024-09-14,1134.28,1011.66,283.57,122,true
+C0054,Diego,Campinas,SP,active,2024-03-31,corporate,3,2024-08-29,2024-09-23,2198.43,0.00,732.81,151,true
+C0055,Fernanda,Santos,SP,inactive,2024-08-13,corporate,6,2024-07-10,2024-09-10,2263.19,1700.03,377.20,-34,true
+C0056,Gabriel,Rio de Janeiro,RJ,inactive,2024-03-09,personal,4,2024-08-26,2024-09-26,1780.76,117.23,445.19,170,true
+C0057,Helena,Rio de Janeiro,RJ,active,2024-07-28,corporate,1,2024-09-28,2024-09-28,473.36,0.00,473.36,62,true
+C0058,Igor,Rio de Janeiro,RJ,active,2024-04-12,personal,4,2024-08-29,2024-09-21,2039.08,1215.39,509.77,139,true
+C0059,Juliana,Londrina,PR,active,2024-04-12,personal,1,2024-08-07,2024-08-07,327.22,327.22,327.22,117,false
+C0060,Lucas,Niterói,RJ,active,2024-01-10,personal,1,2024-08-07,2024-08-07,495.71,0.00,495.71,210,false

@@ -1,4 +1,4 @@
-from pipeline.assets.gold import fact_orders, dim_customers, mart_orders_enriched
+from pipeline.assets.gold import fact_orders, dim_customers, mart_orders_enriched, buyer_metrics
 from pipeline.config import GOLD_DIR
 
 def run():
@@ -6,3 +6,4 @@ def run():
     fact_orders.materialize()
     dim_customers.materialize()
     mart_orders_enriched.materialize()
+    buyer_metrics.materialize()

@@ -90,3 +90,26 @@ class GoldMartOrdersEnrichedSchema(pa.DataFrameModel):
 
     class Config:
         strict = True
+
+
+class GoldBuyerMetricsSchema(pa.DataFrameModel):
+    customer_id: str = pan.Field(nullable=False)
+    customer_first_name: str = pan.Field(nullable=False)
+    customer_city: str = pan.Field(nullable=False)
+    customer_state: str = pan.Field(nullable=False)
+    customer_status: str = pan.Field(nullable=False, isin=["active", "inactive", "blocked"])
+    customer_created_at: pl.Date = pan.Field(nullable=False)
+    inferred_customer_segment: str = pan.Field(nullable=False, isin=["corporate", "personal", "unknown"])
+    
+    total_orders: int = pan.Field(nullable=False, ge=1)
+    first_order_date: pl.Date = pan.Field(nullable=False)
+    last_order_date: pl.Date = pan.Field(nullable=False)
+    gross_order_value: "pl.Decimal(precision=18, scale=2)" = pan.Field(nullable=False) # type: ignore
+    recognized_revenue: "pl.Decimal(precision=18, scale=2)" = pan.Field(nullable=False) # type: ignore
+    average_order_value: "pl.Decimal(precision=18, scale=2)" = pan.Field(nullable=False) # type: ignore
+    days_since_registration_to_first_order: int = pan.Field(nullable=False)
+    is_recent_buyer: bool = pan.Field(nullable=False)
+
+    class Config:
+        strict = True
+

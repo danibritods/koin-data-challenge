@@ -6,7 +6,8 @@ from decimal import Decimal
 from pipeline.assets.gold.fact_orders import _model as model_fact_orders
 from pipeline.assets.gold.dim_customers import _model as model_dim_customers
 from pipeline.assets.gold.mart_orders_enriched import _model as model_mart
-from tests.schemas import GoldFactOrdersSchema, GoldDimCustomersSchema, GoldMartOrdersEnrichedSchema
+from pipeline.assets.gold.buyer_metrics import _model as model_buyer_metrics
+from tests.schemas import GoldFactOrdersSchema, GoldDimCustomersSchema, GoldMartOrdersEnrichedSchema, GoldBuyerMetricsSchema
 
 
 class TestFactOrders:
@@ -102,3 +103,36 @@ class TestMartOrdersEnriched:
     def test_schema(self, silver_orders, silver_customers_analytics):
         mart = self._build_mart(silver_orders, silver_customers_analytics)
         GoldMartOrdersEnrichedSchema.validate(mart)
+
+class TestBuyerMetrics:
+    def _build_buyer_metrics(self, silver_orders, silver_customers_analytics):
+        fact = model_fact_orders(silver_orders)
+        dim = model_dim_customers(silver_customers_analytics)
+        mart = model_mart(dim, fact)
+        return model_buyer_metrics(mart)
+
+    def test_recent_buyer(self, silver_orders, silver_customers_analytics):
+        buyer_metrics = self._build_buyer_metrics(silver_orders, silver_customers_analytics)
+        
+        # Max order date in silver_orders fixture is 2024-05-01
+        # C001 last order date is 2024-03-10 (< 2024-04-01) -> False
+        # C002 last order date is 2024-05-01 (>= 2024-04-01) -> True
+        
+        c001 = buyer_metrics.filter(pl.col("customer_id") == "C001")
+        assert c001["is_recent_buyer"][0] is False
+
+        c002 = buyer_metrics.filter(pl.col("customer_id") == "C002")
+        assert c002["is_recent_buyer"][0] is True
+
+    def test_metrics_aggregations(self, silver_orders, silver_customers_analytics):
+        buyer_metrics = self._build_buyer_metrics(silver_orders, silver_customers_analytics)
+        
+        c001 = buyer_metrics.filter(pl.col("customer_id") == "C001")
+        assert c001["total_orders"][0] == 2
+        assert c001["gross_order_value"][0] == Decimal("350.00")
+        assert c001["recognized_revenue"][0] == Decimal("100.00") # only O001 is paid
+
+    def test_schema(self, silver_orders, silver_customers_analytics):
+        buyer_metrics = self._build_buyer_metrics(silver_orders, silver_customers_analytics)
+        GoldBuyerMetricsSchema.validate(buyer_metrics)
+
