@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
+from html import escape
 from pathlib import Path
+from typing import Any
 
 import plotly.graph_objects as go
 import polars as pl
@@ -11,12 +14,11 @@ import streamlit as st
 from pipeline.config import BRONZE_DIR, GOLD_DIR, QUARANTINE_DIR, SILVER_DIR
 
 
-st.set_page_config(
-    page_title="Analytics",
-    page_icon="📊",
-    layout="wide",
-)
+# -----------------------------------------------------------------------------
+# Page configuration and domain labels
+# -----------------------------------------------------------------------------
 
+st.set_page_config(page_title="Analytics", page_icon="📊", layout="wide")
 
 ORDER_STATUS_LABELS = {
     "paid": "Pago",
@@ -37,40 +39,171 @@ SEGMENT_LABELS = {
     "unknown": "Indefinido",
 }
 
+COLORS = {
+    "background": "#FFFFFF",
+    "surface": "#F7F8F8",
+    "text_primary": "#1B2022",
+    "text_secondary": "#6F7B78",
+    "brand_primary": "#168A2B",
+    "border": "#E9ECEC",
+}
+
+# Pastel, low-saturation chart palette. Green remains the identity color;
+# supporting colors stay close enough to avoid a rainbow dashboard.
+CHART_COLORS = [
+    COLORS["brand_primary"],  # identity green
+    "#6BAFA7",  # soft teal
+    "#A8B87A",  # soft olive
+    "#D8B56D",  # soft ochre
+]
+
+STATUS_COLORS = {
+    "Pago": COLORS["brand_primary"],
+    "Cancelado": "#D8B56D",
+    "Reembolsado": "#6BAFA7",
+}
+
+
+@dataclass(frozen=True)
+class BusinessFilters:
+    start_date: Any
+    end_date: Any
+    statuses: list[str]
+    payment_methods: list[str]
+    segments: list[str]
+    states: list[str]
+    cities: list[str]
+
+
+@dataclass(frozen=True)
+class BusinessKpis:
+    recognized_revenue: Decimal | int | float
+    gross_order_value: Decimal | int | float
+    total_orders: int
+    total_buyers: int
+    average_order_value: float
+    recent_buyers: int
+    recent_share: float
+
+
+# -----------------------------------------------------------------------------
+# Styling
+# -----------------------------------------------------------------------------
+
+
+def apply_design_system() -> None:
+    """Small CSS layer for the few elements Streamlit's theme cannot express."""
+    st.markdown(
+        f"""
+        <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        html, body, [class*="css"] {{
+            font-family: 'Inter', sans-serif;
+            color: {COLORS["text_primary"]};
+        }}
+
+        h1, h2, h3 {{ letter-spacing: -0.02em; }}
+
+        .metric-card {{
+            min-height: 118px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 18px;
+            background: {COLORS["surface"]};
+            border: 1px solid {COLORS["border"]};
+            border-radius: 18px;
+            box-shadow: 0 8px 24px rgba(27, 32, 34, 0.04);
+        }}
+
+        .metric-label {{
+            color: {COLORS["text_secondary"]};
+            font-size: 0.82rem;
+            line-height: 1.2;
+            font-weight: 600;
+        }}
+
+        .metric-value {{
+            color: {COLORS["text_primary"]};
+            font-size: clamp(1.25rem, 1.75vw, 1.85rem);
+            line-height: 1.08;
+            font-weight: 750;
+            letter-spacing: -0.04em;
+            overflow-wrap: anywhere;
+        }}
+
+        .metric-caption {{
+            color: {COLORS["text_secondary"]};
+            font-size: 0.78rem;
+            line-height: 1.2;
+            font-weight: 500;
+        }}
+
+        div[data-baseweb="tag"],
+        span[data-baseweb="tag"] {{
+            color: {COLORS["brand_primary"]} !important;
+            background-color: #E9FEEA !important;
+            border-color: #CDF7D3 !important;
+        }}
+
+        .notice {{
+            padding: 0.9rem 1rem;
+            margin: 0.6rem 0 1rem;
+            border-radius: 16px;
+            border: 1px solid;
+            font-size: 0.95rem;
+            line-height: 1.45;
+        }}
+
+        .notice-info {{
+            color: #1B2022;
+            background: linear-gradient(135deg, #F2FAF8 0%, #EAF6F3 100%);
+            border-color: #BFE3DD;
+        }}
+
+        .notice-warning {{
+            color: #1B2022;
+            background: linear-gradient(135deg, #FFF8E8 0%, #F8F0D8 100%);
+            border-color: #E6D3A3;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+# -----------------------------------------------------------------------------
+# Data loading
+# -----------------------------------------------------------------------------
+
 
 @st.cache_data(show_spinner=False)
 def read_parquet(path: str) -> pl.DataFrame:
     return pl.read_parquet(path)
 
 
+def read_optional(path: Path) -> pl.DataFrame:
+    return read_parquet(str(path)) if path.exists() else pl.DataFrame()
+
+
 def load_gold() -> tuple[pl.DataFrame, pl.DataFrame]:
     mart_path = GOLD_DIR / "mart_orders_enriched.parquet"
     buyers_path = GOLD_DIR / "buyer_metrics.parquet"
-
     missing = [path for path in (mart_path, buyers_path) if not path.exists()]
+
     if missing:
-        st.error(
-            "Arquivos Gold necessários não encontrados: "
-            + ", ".join(str(path) for path in missing)
-        )
-        st.info("Execute `uv run python main.py --stage model` antes de abrir o dashboard.")
+        st.error("Arquivos Gold necessários não encontrados: " + ", ".join(str(path) for path in missing))
+        notice("Execute `uv run python main.py --stage model` antes de abrir o dashboard.")
         st.stop()
 
     return read_parquet(str(mart_path)), read_parquet(str(buyers_path))
 
 
-def brl(value: object) -> str:
-    if value is None:
-        value = 0
-    amount = float(value)
-    formatted = f"R$ {amount:,.2f}"
-    return formatted.replace(",", "X").replace(".", ",").replace("X", ".")
-
-
-def pct(value: float | int | None) -> str:
-    if value is None:
-        value = 0
-    return f"{float(value) * 100:.1f}%".replace(".", ",")
+# -----------------------------------------------------------------------------
+# Formatting and chart primitives
+# -----------------------------------------------------------------------------
 
 
 def as_float(value: object) -> float:
@@ -81,13 +214,69 @@ def as_float(value: object) -> float:
     return float(value)
 
 
+def brl(value: object) -> str:
+    amount = as_float(value)
+    formatted = f"R$ {amount:,.2f}"
+    return formatted.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def pct(value: float | int | None) -> str:
+    return f"{float(value or 0) * 100:.1f}%".replace(".", ",")
+
+
+def integer(value: int) -> str:
+    return f"{value:,}".replace(",", ".")
+
+
 def to_float_list(values: list[object]) -> list[float]:
     return [as_float(value) for value in values]
 
 
 def labeled_expr(column: str, mapping: dict[str, str], alias: str | None = None) -> pl.Expr:
-    expr = pl.col(column).replace(mapping, default=pl.col(column))
-    return expr.alias(alias or column)
+    return pl.col(column).replace(mapping, default=pl.col(column)).alias(alias or column)
+
+
+def metric_card(label: str, value: str, caption: str | None = None, help_text: str | None = None) -> None:
+    title = f' title="{escape(help_text)}"' if help_text else ""
+    caption_html = f'<div class="metric-caption">{escape(caption)}</div>' if caption else '<div class="metric-caption">&nbsp;</div>'
+    st.markdown(
+        f"""
+        <div class="metric-card"{title}>
+            <div class="metric-label">{escape(label)}</div>
+            <div class="metric-value">{escape(value)}</div>
+            {caption_html}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def notice(message: str, *, kind: str = "info") -> None:
+    st.markdown(
+        f'<div class="notice notice-{escape(kind)}">{escape(message)}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def style_figure(fig: go.Figure, title: str, height: int = 360) -> go.Figure:
+    fig.update_layout(
+        title={"text": title, "font": {"size": 18, "color": COLORS["text_primary"]}},
+        height=height,
+        margin=dict(l=10, r=10, t=54, b=10),
+        paper_bgcolor=COLORS["background"],
+        plot_bgcolor="#FAFBFA",
+        font={"family": "Inter, sans-serif", "color": COLORS["text_primary"]},
+        colorway=CHART_COLORS,
+        legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "right", "x": 1},
+        hoverlabel={"bgcolor": COLORS["text_primary"], "font": {"color": "#FFFFFF", "family": "Inter, sans-serif"}},
+    )
+    fig.update_xaxes(gridcolor=COLORS["border"], zeroline=False, linecolor=COLORS["border"])
+    fig.update_yaxes(gridcolor=COLORS["border"], zeroline=False, linecolor=COLORS["border"])
+    return fig
+
+
+def color_sequence(length: int) -> list[str]:
+    return [CHART_COLORS[index % len(CHART_COLORS)] for index in range(length)]
 
 
 def plot_bar(
@@ -97,98 +286,102 @@ def plot_bar(
     title: str,
     *,
     orientation: str = "v",
-    color: str = "#1f77b4",
+    color: str | list[str] | None = None,
 ) -> go.Figure:
+    marker_color = color if color is not None else COLORS["brand_primary"]
+    marker = {"color": marker_color, "line": {"color": "rgba(0,0,0,0)", "width": 0}}
     if orientation == "h":
-        fig = go.Figure(go.Bar(x=to_float_list(df[y].to_list()), y=df[x].to_list(), orientation="h", marker_color=color))
+        fig = go.Figure(go.Bar(x=to_float_list(df[y].to_list()), y=df[x].to_list(), orientation="h", marker=marker))
     else:
-        fig = go.Figure(go.Bar(x=df[x].to_list(), y=to_float_list(df[y].to_list()), marker_color=color))
-    fig.update_layout(title=title, margin=dict(l=10, r=10, t=50, b=10), height=360)
-    return fig
+        fig = go.Figure(go.Bar(x=df[x].to_list(), y=to_float_list(df[y].to_list()), marker=marker))
+    return style_figure(fig, title)
 
 
 def plot_line(df: pl.DataFrame, x: str, ys: list[tuple[str, str]], title: str) -> go.Figure:
     fig = go.Figure()
-    for column, label in ys:
+    for index, (column, label) in enumerate(ys):
         fig.add_trace(
             go.Scatter(
                 x=df[x].to_list(),
                 y=to_float_list(df[column].to_list()),
                 mode="lines+markers",
                 name=label,
+                line={"color": CHART_COLORS[index % len(CHART_COLORS)], "width": 3},
+                marker={"size": 8},
             )
         )
-    fig.update_layout(title=title, margin=dict(l=10, r=10, t=50, b=10), height=380)
-    return fig
+    return style_figure(fig, title, height=380)
 
 
-def apply_business_filters(mart: pl.DataFrame) -> tuple[pl.DataFrame, dict[str, object]]:
+# -----------------------------------------------------------------------------
+# Business data transformations
+# -----------------------------------------------------------------------------
+
+
+def render_business_filters(mart: pl.DataFrame) -> BusinessFilters:
     st.sidebar.header("Filtros de negócio")
 
     min_date = mart["order_date"].min()
     max_date = mart["order_date"].max()
-    selected_period = st.sidebar.date_input(
-        "Período do pedido",
-        value=(min_date, max_date),
-        min_value=min_date,
-        max_value=max_date,
-    )
+    selected_period = st.sidebar.date_input("Período do pedido", value=(min_date, max_date), min_value=min_date, max_value=max_date)
 
-    status_options = sorted(mart["status"].unique().to_list())
-    selected_status = st.sidebar.multiselect(
+    statuses = sorted(mart["status"].unique().to_list())
+    selected_statuses = st.sidebar.multiselect(
         "Status do pedido",
-        options=status_options,
-        default=status_options,
+        options=statuses,
+        default=statuses,
         format_func=lambda value: ORDER_STATUS_LABELS.get(value, value),
     )
 
-    payment_options = sorted(mart["payment_method"].unique().to_list())
-    selected_payments = st.sidebar.multiselect(
+    payment_methods = sorted(mart["payment_method"].unique().to_list())
+    selected_payment_methods = st.sidebar.multiselect(
         "Método de pagamento",
-        options=payment_options,
-        default=payment_options,
+        options=payment_methods,
+        default=payment_methods,
         format_func=lambda value: PAYMENT_METHOD_LABELS.get(value, value),
     )
 
-    segment_options = sorted(mart["inferred_customer_segment"].unique().to_list())
+    segments = sorted(mart["inferred_customer_segment"].unique().to_list())
     selected_segments = st.sidebar.multiselect(
         "Segmento",
-        options=segment_options,
-        default=segment_options,
+        options=segments,
+        default=segments,
         format_func=lambda value: SEGMENT_LABELS.get(value, value),
     )
 
-    state_options = sorted(mart["customer_state"].unique().to_list())
-    selected_states = st.sidebar.multiselect("Estado", options=state_options, default=state_options)
+    states = sorted(mart["customer_state"].unique().to_list())
+    selected_states = st.sidebar.multiselect("Estado", options=states, default=states)
 
     city_base = mart.filter(pl.col("customer_state").is_in(selected_states)) if selected_states else mart
-    city_options = sorted(city_base["customer_city"].unique().to_list())
-    selected_cities = st.sidebar.multiselect("Cidade", options=city_options, default=city_options)
+    cities = sorted(city_base["customer_city"].unique().to_list())
+    selected_cities = st.sidebar.multiselect("Cidade", options=cities, default=cities)
 
     if isinstance(selected_period, tuple) and len(selected_period) == 2:
         start_date, end_date = selected_period
     else:
         start_date, end_date = min_date, max_date
 
-    filtered = mart.filter(
-        (pl.col("order_date") >= start_date)
-        & (pl.col("order_date") <= end_date)
-        & pl.col("status").is_in(selected_status)
-        & pl.col("payment_method").is_in(selected_payments)
-        & pl.col("inferred_customer_segment").is_in(selected_segments)
-        & pl.col("customer_state").is_in(selected_states)
-        & pl.col("customer_city").is_in(selected_cities)
+    return BusinessFilters(
+        start_date=start_date,
+        end_date=end_date,
+        statuses=selected_statuses,
+        payment_methods=selected_payment_methods,
+        segments=selected_segments,
+        states=selected_states,
+        cities=selected_cities,
     )
 
-    active_filters = {
-        "period": (start_date, end_date),
-        "status": selected_status,
-        "payments": selected_payments,
-        "segments": selected_segments,
-        "states": selected_states,
-        "cities": selected_cities,
-    }
-    return filtered, active_filters
+
+def apply_business_filters(mart: pl.DataFrame, filters: BusinessFilters) -> pl.DataFrame:
+    return mart.filter(
+        (pl.col("order_date") >= filters.start_date)
+        & (pl.col("order_date") <= filters.end_date)
+        & pl.col("status").is_in(filters.statuses)
+        & pl.col("payment_method").is_in(filters.payment_methods)
+        & pl.col("inferred_customer_segment").is_in(filters.segments)
+        & pl.col("customer_state").is_in(filters.states)
+        & pl.col("customer_city").is_in(filters.cities)
+    )
 
 
 def build_filtered_buyer_metrics(mart: pl.DataFrame) -> pl.DataFrame:
@@ -213,8 +406,7 @@ def build_filtered_buyer_metrics(mart: pl.DataFrame) -> pl.DataFrame:
             }
         )
 
-    max_order_date = mart.select(pl.col("order_date").max()).item()
-    threshold_date = max_order_date - timedelta(days=30)
+    threshold_date = mart.select(pl.col("order_date").max()).item() - timedelta(days=30)
 
     return (
         mart.group_by(
@@ -240,9 +432,7 @@ def build_filtered_buyer_metrics(mart: pl.DataFrame) -> pl.DataFrame:
         )
         .with_columns(
             [
-                (pl.col("first_order_date") - pl.col("customer_created_at"))
-                .dt.total_days()
-                .alias("days_since_registration_to_first_order"),
+                (pl.col("first_order_date") - pl.col("customer_created_at")).dt.total_days().alias("days_since_registration_to_first_order"),
                 (pl.col("last_order_date") >= threshold_date).alias("is_recent_buyer"),
             ]
         )
@@ -250,48 +440,50 @@ def build_filtered_buyer_metrics(mart: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def metric_card(label: str, value: str, help_text: str | None = None, delta: str | None = None) -> None:
-    st.metric(label=label, value=value, delta=delta, help=help_text)
+def calculate_business_kpis(mart: pl.DataFrame, buyers: pl.DataFrame) -> BusinessKpis:
+    total_orders = mart.height
+    total_buyers = buyers.height
+    gross_order_value = mart.select(pl.col("amount").sum()).item() or Decimal("0")
+    recognized_revenue = mart.filter(pl.col("is_revenue_recognized")).select(pl.col("amount").sum()).item() or Decimal("0")
+    recent_buyers = buyers.filter(pl.col("is_recent_buyer")).height
+
+    return BusinessKpis(
+        recognized_revenue=recognized_revenue,
+        gross_order_value=gross_order_value,
+        total_orders=total_orders,
+        total_buyers=total_buyers,
+        average_order_value=as_float(gross_order_value) / total_orders if total_orders else 0,
+        recent_buyers=recent_buyers,
+        recent_share=recent_buyers / total_buyers if total_buyers else 0,
+    )
 
 
-def render_business_tab(mart: pl.DataFrame, buyer_metrics: pl.DataFrame) -> None:
-    st.subheader("Negócio")
-    st.caption("KPIs e gráficos refletem o recorte atual dos filtros.")
+# -----------------------------------------------------------------------------
+# Business tab sections
+# -----------------------------------------------------------------------------
 
-    filtered_mart, _ = apply_business_filters(mart)
-    filtered_buyers = build_filtered_buyer_metrics(filtered_mart)
 
-    if filtered_mart.is_empty():
-        st.warning("Nenhum pedido encontrado para o recorte selecionado.")
-        return
+def render_business_kpis(kpis: BusinessKpis) -> None:
+    columns = st.columns(6)
+    with columns[0]:
+        metric_card("Receita Reconhecida", brl(kpis.recognized_revenue))
+    with columns[1]:
+        metric_card("Valor Bruto de Pedidos", brl(kpis.gross_order_value))
+    with columns[2]:
+        metric_card("Pedidos", integer(kpis.total_orders))
+    with columns[3]:
+        metric_card("Compradores", integer(kpis.total_buyers))
+    with columns[4]:
+        metric_card("Ticket Médio de Pedidos", brl(kpis.average_order_value))
+    with columns[5]:
+        metric_card("Compradores Recentes", integer(kpis.recent_buyers), caption=f"{pct(kpis.recent_share)} dos compradores")
 
-    total_orders = filtered_mart.height
-    total_buyers = filtered_buyers.height
-    gross_order_value = filtered_mart.select(pl.col("amount").sum()).item() or Decimal("0")
-    recognized_revenue = filtered_mart.filter(pl.col("is_revenue_recognized")).select(pl.col("amount").sum()).item() or Decimal("0")
-    average_order_value = as_float(gross_order_value) / total_orders if total_orders else 0
-    recent_buyers = filtered_buyers.filter(pl.col("is_recent_buyer")).height
-    recent_share = recent_buyers / total_buyers if total_buyers else 0
 
-    kpi_cols = st.columns(6)
-    with kpi_cols[0]:
-        metric_card("Receita Reconhecida", brl(recognized_revenue))
-    with kpi_cols[1]:
-        metric_card("Valor Bruto de Pedidos", brl(gross_order_value))
-    with kpi_cols[2]:
-        metric_card("Pedidos", f"{total_orders:,}".replace(",", "."))
-    with kpi_cols[3]:
-        metric_card("Compradores", f"{total_buyers:,}".replace(",", "."))
-    with kpi_cols[4]:
-        metric_card("Ticket Médio de Pedidos", brl(average_order_value))
-    with kpi_cols[5]:
-        metric_card("Compradores Recentes", str(recent_buyers), delta=f"{pct(recent_share)} dos compradores")
-
-    st.divider()
-
+def render_financial_results(mart: pl.DataFrame) -> None:
     st.markdown("### Resultado financeiro")
+
     monthly = (
-        filtered_mart.group_by("year_month")
+        mart.group_by("year_month")
         .agg(
             [
                 pl.col("amount").sum().alias("gross_order_value"),
@@ -301,8 +493,9 @@ def render_business_tab(mart: pl.DataFrame, buyer_metrics: pl.DataFrame) -> None
         )
         .sort("year_month")
     )
-    col1, col2 = st.columns([2, 1])
-    with col1:
+
+    left, right = st.columns([2, 1])
+    with left:
         st.plotly_chart(
             plot_line(
                 monthly,
@@ -312,14 +505,14 @@ def render_business_tab(mart: pl.DataFrame, buyer_metrics: pl.DataFrame) -> None
             ),
             use_container_width=True,
         )
-    with col2:
+    with right:
         st.plotly_chart(
             plot_line(monthly, "year_month", [("average_order_value", "Ticket Médio")], "Ticket Médio por mês"),
             use_container_width=True,
         )
 
     revenue_by_payment = (
-        filtered_mart.filter(pl.col("is_revenue_recognized"))
+        mart.filter(pl.col("is_revenue_recognized"))
         .group_by("payment_method")
         .agg(pl.col("amount").sum().alias("recognized_revenue"))
         .with_columns(labeled_expr("payment_method", PAYMENT_METHOD_LABELS, "payment_method_label"))
@@ -330,10 +523,13 @@ def render_business_tab(mart: pl.DataFrame, buyer_metrics: pl.DataFrame) -> None
         use_container_width=True,
     )
 
+
+def render_order_lifecycle(mart: pl.DataFrame) -> None:
     st.markdown("### Funil / ciclo de pedidos")
-    col1, col2 = st.columns(2)
-    status_dist = (
-        filtered_mart.group_by("status")
+    left, right = st.columns(2)
+
+    status_distribution = (
+        mart.group_by("status")
         .agg(pl.len().alias("orders"))
         .with_columns(
             [
@@ -343,30 +539,44 @@ def render_business_tab(mart: pl.DataFrame, buyer_metrics: pl.DataFrame) -> None
         )
         .sort("orders", descending=True)
     )
-    with col1:
-        fig = plot_bar(status_dist, "status_label", "orders", "Pedidos por status")
-        fig.update_traces(text=[pct(value) for value in status_dist["share"].to_list()], textposition="outside")
+
+    with left:
+        status_colors = [STATUS_COLORS.get(label, COLORS["brand_primary"]) for label in status_distribution["status_label"].to_list()]
+        fig = plot_bar(status_distribution, "status_label", "orders", "Pedidos por status", color=status_colors)
+        fig.update_traces(text=[pct(value) for value in status_distribution["share"].to_list()], textposition="outside")
         st.plotly_chart(fig, use_container_width=True)
 
-    status_monthly = (
-        filtered_mart.filter(pl.col("status").is_in(["cancelled", "refunded"]))
+    lifecycle_by_month = (
+        mart.filter(pl.col("status").is_in(["cancelled", "refunded"]))
         .group_by(["year_month", "status"])
         .agg(pl.len().alias("orders"))
         .with_columns(labeled_expr("status", ORDER_STATUS_LABELS, "status_label"))
         .sort("year_month")
     )
-    with col2:
+
+    with right:
         fig = go.Figure()
-        for status_label in status_monthly["status_label"].unique().to_list():
-            data = status_monthly.filter(pl.col("status_label") == status_label)
-            fig.add_trace(go.Bar(x=data["year_month"].to_list(), y=data["orders"].to_list(), name=status_label))
-        fig.update_layout(title="Cancelamentos e reembolsos por mês", barmode="group", height=360, margin=dict(l=10, r=10, t=50, b=10))
+        for index, status_label in enumerate(lifecycle_by_month["status_label"].unique().to_list()):
+            data = lifecycle_by_month.filter(pl.col("status_label") == status_label)
+            fig.add_trace(
+                go.Bar(
+                    x=data["year_month"].to_list(),
+                    y=data["orders"].to_list(),
+                    name=status_label,
+                    marker={"color": STATUS_COLORS.get(status_label, CHART_COLORS[index % len(CHART_COLORS)])},
+                )
+            )
+        fig = style_figure(fig, "Cancelamentos e reembolsos por mês")
+        fig.update_layout(barmode="group")
         st.plotly_chart(fig, use_container_width=True)
 
+
+def render_buyer_behavior(buyers: pl.DataFrame) -> None:
     st.markdown("### Comportamento de compradores")
-    col1, col2 = st.columns(2)
-    orders_per_buyer = (
-        filtered_buyers.with_columns(
+    left, right = st.columns(2)
+
+    recurrence = (
+        buyers.with_columns(
             pl.when(pl.col("total_orders") >= 3)
             .then(pl.lit("3+ pedidos"))
             .when(pl.col("total_orders") == 2)
@@ -379,19 +589,30 @@ def render_business_tab(mart: pl.DataFrame, buyer_metrics: pl.DataFrame) -> None
         .with_columns((pl.col("buyers") / pl.col("buyers").sum()).alias("share"))
         .sort("order_bucket")
     )
-    with col1:
-        fig = plot_bar(orders_per_buyer, "order_bucket", "buyers", "Compradores por recorrência")
-        fig.update_traces(text=[pct(value) for value in orders_per_buyer["share"].to_list()], textposition="outside")
-        st.plotly_chart(fig, use_container_width=True)
-    with col2:
-        fig = go.Figure(go.Histogram(x=filtered_buyers["days_since_registration_to_first_order"].to_list(), nbinsx=20, marker_color="#2ca02c"))
-        fig.update_layout(title="Dias entre cadastro e primeira compra", xaxis_title="Dias", yaxis_title="Compradores", height=360, margin=dict(l=10, r=10, t=50, b=10))
+
+    with left:
+        fig = plot_bar(recurrence, "order_bucket", "buyers", "Compradores por recorrência")
+        fig.update_traces(text=[pct(value) for value in recurrence["share"].to_list()], textposition="outside")
         st.plotly_chart(fig, use_container_width=True)
 
+    with right:
+        fig = go.Figure(
+            go.Histogram(
+                x=buyers["days_since_registration_to_first_order"].to_list(),
+                nbinsx=20,
+                marker_color=COLORS["brand_primary"],
+            )
+        )
+        fig = style_figure(fig, "Dias entre cadastro e primeira compra")
+        fig.update_layout(xaxis_title="Dias", yaxis_title="Compradores")
+        st.plotly_chart(fig, use_container_width=True)
+
+
+def render_segmentation(buyers: pl.DataFrame) -> None:
     st.markdown("### Segmentação")
-    col1, col2, col3 = st.columns(3)
+
     segment = (
-        filtered_buyers.group_by("inferred_customer_segment")
+        buyers.group_by("inferred_customer_segment")
         .agg(
             [
                 pl.len().alias("buyers"),
@@ -408,54 +629,66 @@ def render_business_tab(mart: pl.DataFrame, buyer_metrics: pl.DataFrame) -> None
         )
         .sort("buyers", descending=True)
     )
-    with col1:
-        st.plotly_chart(plot_bar(segment, "segment_label", "buyers", "Compradores por segmento"), use_container_width=True)
-    with col2:
-        st.plotly_chart(plot_bar(segment, "segment_label", "recognized_revenue", "Receita por segmento", color="#ff7f0e"), use_container_width=True)
-    with col3:
-        st.plotly_chart(plot_bar(segment, "segment_label", "average_order_value", "Ticket Médio por segmento", color="#9467bd"), use_container_width=True)
 
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        st.plotly_chart(plot_bar(segment, "segment_label", "buyers", "Compradores por segmento", color="#6BAFA7"), use_container_width=True)
+    with col2:
+        st.plotly_chart(plot_bar(segment, "segment_label", "recognized_revenue", "Receita por segmento", color=COLORS["brand_primary"]), use_container_width=True)
+    with col3:
+        st.plotly_chart(plot_bar(segment, "segment_label", "average_order_value", "Ticket Médio por segmento", color="#D8B56D"), use_container_width=True)
+
+
+def render_geography(mart: pl.DataFrame) -> None:
     st.markdown("### Geografia")
-    col1, col2 = st.columns(2)
+    left, right = st.columns(2)
+
     state_geo = (
-        filtered_mart.group_by("customer_state")
+        mart.group_by("customer_state")
         .agg([pl.len().alias("orders"), pl.col("amount").sum().alias("gross_order_value")])
         .sort("gross_order_value", descending=True)
     )
     city_geo = (
-        filtered_mart.group_by("customer_city")
+        mart.group_by("customer_city")
         .agg([pl.len().alias("orders"), pl.col("amount").sum().alias("gross_order_value")])
         .sort("gross_order_value", descending=True)
         .head(10)
         .sort("gross_order_value")
     )
-    with col1:
+
+    with left:
         st.plotly_chart(plot_bar(state_geo, "customer_state", "gross_order_value", "Valor Bruto de Pedidos por estado"), use_container_width=True)
-    with col2:
+    with right:
         st.plotly_chart(plot_bar(city_geo, "customer_city", "gross_order_value", "Top cidades por Valor Bruto", orientation="h"), use_container_width=True)
 
+
+def render_acquisition(buyers: pl.DataFrame) -> None:
     st.markdown("### Aquisição / base")
-    col1, col2 = st.columns(2)
-    new_customers = (
-        filtered_buyers.with_columns(pl.col("customer_created_at").dt.strftime("%Y-%m").alias("created_month"))
+    left, right = st.columns(2)
+
+    buyers_by_registration_month = (
+        buyers.with_columns(pl.col("customer_created_at").dt.strftime("%Y-%m").alias("created_month"))
         .group_by("created_month")
         .agg(pl.len().alias("buyers"))
         .sort("created_month")
     )
-    first_purchases = (
-        filtered_buyers.with_columns(pl.col("first_order_date").dt.strftime("%Y-%m").alias("first_order_month"))
+    buyers_by_first_purchase_month = (
+        buyers.with_columns(pl.col("first_order_date").dt.strftime("%Y-%m").alias("first_order_month"))
         .group_by("first_order_month")
         .agg(pl.len().alias("buyers"))
         .sort("first_order_month")
     )
-    with col1:
-        st.plotly_chart(plot_bar(new_customers, "created_month", "buyers", "Compradores por mês de cadastro"), use_container_width=True)
-    with col2:
-        st.plotly_chart(plot_bar(first_purchases, "first_order_month", "buyers", "Primeiras compras por mês"), use_container_width=True)
 
+    with left:
+        st.plotly_chart(plot_bar(buyers_by_registration_month, "created_month", "buyers", "Compradores por mês de cadastro"), use_container_width=True)
+    with right:
+        st.plotly_chart(plot_bar(buyers_by_first_purchase_month, "first_order_month", "buyers", "Primeiras compras por mês"), use_container_width=True)
+
+
+def render_buyer_ranking(buyers: pl.DataFrame) -> None:
     with st.expander("Ranking de compradores — identificação pseudonimizada"):
         ranking = (
-            filtered_buyers.with_columns((pl.lit("Comprador ") + pl.col("customer_id")).alias("buyer_label"))
+            buyers.with_columns((pl.lit("Comprador ") + pl.col("customer_id")).alias("buyer_label"))
             .select(
                 [
                     "buyer_label",
@@ -472,17 +705,33 @@ def render_business_tab(mart: pl.DataFrame, buyer_metrics: pl.DataFrame) -> None
         st.dataframe(ranking, use_container_width=True, hide_index=True)
 
 
-def read_optional(path: Path) -> pl.DataFrame:
-    if not path.exists():
-        return pl.DataFrame()
-    return read_parquet(str(path))
+def render_business_tab(mart: pl.DataFrame) -> None:
+    st.subheader("Negócio")
+    st.caption("KPIs e gráficos refletem o recorte atual dos filtros.")
+
+    filters = render_business_filters(mart)
+    filtered_mart = apply_business_filters(mart, filters)
+    filtered_buyers = build_filtered_buyer_metrics(filtered_mart)
+
+    if filtered_mart.is_empty():
+        notice("Nenhum pedido encontrado para o recorte selecionado.", kind="warning")
+        return
+
+    render_business_kpis(calculate_business_kpis(filtered_mart, filtered_buyers))
+    st.divider()
+
+    render_financial_results(filtered_mart)
+    render_order_lifecycle(filtered_mart)
+    render_buyer_behavior(filtered_buyers)
+    render_segmentation(filtered_buyers)
+    render_geography(filtered_mart)
+    render_acquisition(filtered_buyers)
+    render_buyer_ranking(filtered_buyers)
 
 
-def quarantine_with_dataset(path: Path, dataset: str) -> pl.DataFrame:
-    df = read_optional(path)
-    if df.is_empty():
-        return df
-    return df.with_columns(pl.lit(dataset).alias("dataset"))
+# -----------------------------------------------------------------------------
+# Data quality tab
+# -----------------------------------------------------------------------------
 
 
 def validation_summary() -> pl.DataFrame:
@@ -490,16 +739,14 @@ def validation_summary() -> pl.DataFrame:
     for dataset in ["orders", "customers"]:
         bronze = read_optional(BRONZE_DIR / f"{dataset}.parquet")
         quarantine_name = "orders_with_anomalies.parquet" if dataset == "orders" else "customers_with_anomalies.parquet"
-        quarantine = read_optional(QUARANTINE_DIR / quarantine_name)
         clean_name = "orders.parquet" if dataset == "orders" else "customers_analytics.parquet"
+        quarantine = read_optional(QUARANTINE_DIR / quarantine_name)
         clean = read_optional(SILVER_DIR / clean_name)
 
         received = bronze.height
         validated = clean.height
         quarantined = quarantine.height
         discarded_exact_duplicates = max(received - validated - quarantined, 0)
-        validation_rate = validated / received if received else 0
-        quarantine_rate = quarantined / received if received else 0
 
         rows.append(
             {
@@ -508,41 +755,45 @@ def validation_summary() -> pl.DataFrame:
                 "validated": validated,
                 "quarantined": quarantined,
                 "discarded_exact_duplicates": discarded_exact_duplicates,
-                "validation_rate": validation_rate,
-                "quarantine_rate": quarantine_rate,
+                "validation_rate": validated / received if received else 0,
+                "quarantine_rate": quarantined / received if received else 0,
             }
         )
     return pl.DataFrame(rows)
 
 
-def render_quality_tab() -> None:
-    st.subheader("Qualidade dos Dados")
+def quarantine_with_dataset(path: Path, dataset: str) -> pl.DataFrame:
+    df = read_optional(path)
+    return df if df.is_empty() else df.with_columns(pl.lit(dataset).alias("dataset"))
 
-    summary = validation_summary()
+
+def render_quality_kpis(summary: pl.DataFrame) -> None:
     total_received = summary["received"].sum()
     total_validated = summary["validated"].sum()
     total_quarantined = summary["quarantined"].sum()
     total_discarded = summary["discarded_exact_duplicates"].sum()
 
-    cols = st.columns(4)
-    with cols[0]:
-        metric_card("Registros Recebidos", f"{total_received:,}".replace(",", "."))
-    with cols[1]:
-        metric_card("Registros Validados", f"{total_validated:,}".replace(",", "."), delta=pct(total_validated / total_received if total_received else 0))
-    with cols[2]:
-        metric_card("Registros Quarentenados", f"{total_quarantined:,}".replace(",", "."), delta=pct(total_quarantined / total_received if total_received else 0))
-    with cols[3]:
-        metric_card("Duplicatas Exatas Descartadas", f"{total_discarded:,}".replace(",", "."))
+    columns = st.columns(4)
+    with columns[0]:
+        metric_card("Registros Recebidos", integer(total_received))
+    with columns[1]:
+        metric_card("Registros Validados", integer(total_validated), caption=f"{pct(total_validated / total_received if total_received else 0)} dos recebidos")
+    with columns[2]:
+        metric_card("Registros Quarentenados", integer(total_quarantined), caption=f"{pct(total_quarantined / total_received if total_received else 0)} dos recebidos")
+    with columns[3]:
+        metric_card("Duplicatas Exatas Descartadas", integer(total_discarded))
 
+
+def render_validation_table(summary: pl.DataFrame) -> None:
     st.markdown("### Taxa de validação por dataset")
-    summary_display = summary.with_columns(
+    display = summary.with_columns(
         [
             (pl.col("validation_rate") * 100).round(1).alias("validation_rate_pct"),
             (pl.col("quarantine_rate") * 100).round(1).alias("quarantine_rate_pct"),
         ]
     )
     st.dataframe(
-        summary_display.rename(
+        display.rename(
             {
                 "dataset": "Dataset",
                 "received": "Recebidos",
@@ -567,14 +818,17 @@ def render_quality_tab() -> None:
         hide_index=True,
     )
 
-    orders_q = quarantine_with_dataset(QUARANTINE_DIR / "orders_with_anomalies.parquet", "orders")
-    customers_q = quarantine_with_dataset(QUARANTINE_DIR / "customers_with_anomalies.parquet", "customers")
-    quarantine = pl.concat([df for df in [orders_q, customers_q] if not df.is_empty()], how="diagonal") if not (orders_q.is_empty() and customers_q.is_empty()) else pl.DataFrame()
 
-    if quarantine.is_empty():
-        st.success("Nenhum registro em quarentena encontrado.")
-        return
+def load_quarantine() -> tuple[pl.DataFrame, pl.DataFrame, pl.DataFrame]:
+    orders = quarantine_with_dataset(QUARANTINE_DIR / "orders_with_anomalies.parquet", "orders")
+    customers = quarantine_with_dataset(QUARANTINE_DIR / "customers_with_anomalies.parquet", "customers")
+    if orders.is_empty() and customers.is_empty():
+        return orders, customers, pl.DataFrame()
+    combined = pl.concat([df for df in [orders, customers] if not df.is_empty()], how="diagonal")
+    return orders, customers, combined
 
+
+def render_anomaly_charts(quarantine: pl.DataFrame) -> pl.DataFrame:
     st.markdown("### Anomalias detectadas")
     anomaly_counts = (
         quarantine.select(["dataset", "anomalies"])
@@ -583,32 +837,51 @@ def render_quality_tab() -> None:
         .agg(pl.len().alias("records"))
         .sort("records", descending=True)
     )
-    col1, col2 = st.columns(2)
-    with col1:
+
+    left, right = st.columns(2)
+    with left:
         st.plotly_chart(plot_bar(anomaly_counts, "anomalies", "records", "Registros por tipo de anomalia", orientation="h"), use_container_width=True)
-    with col2:
+    with right:
         by_dataset = quarantine.group_by("dataset").agg(pl.len().alias("records")).sort("records", descending=True)
         st.plotly_chart(plot_bar(by_dataset, "dataset", "records", "Registros quarentenados por dataset"), use_container_width=True)
 
+    return anomaly_counts
+
+
+def filter_quarantine_by_anomaly(df: pl.DataFrame, selected_anomalies: list[str]) -> pl.DataFrame:
+    if df.is_empty() or not selected_anomalies:
+        return df
+    return df.filter(pl.col("anomalies").list.eval(pl.element().is_in(selected_anomalies)).list.any())
+
+
+def render_quarantine_review(orders: pl.DataFrame, customers: pl.DataFrame, anomaly_counts: pl.DataFrame) -> None:
     st.markdown("### Revisão interna de quarentena")
-    st.warning(
+    notice(
         "Esta tabela simula um dashboard interno com acesso restrito para revisão manual de dados anômalos. "
-        "Os dados do teste são fictícios; em produção, campos sensíveis seriam mascarados por padrão e exibidos seletivamente apenas quando necessários para investigar a anomalia."
+        "Os dados do teste são fictícios; em produção, campos sensíveis seriam mascarados por padrão e exibidos seletivamente apenas quando necessários para investigar a anomalia.",
+        kind="warning",
     )
 
     anomaly_options = sorted(anomaly_counts["anomalies"].unique().to_list())
-    dataset_options = sorted(quarantine["dataset"].unique().to_list())
-    selected_datasets = st.multiselect("Dataset", dataset_options, default=dataset_options, key="quality_dataset_filter")
     selected_anomalies = st.multiselect("Anomalia", anomaly_options, default=anomaly_options, key="quality_anomaly_filter")
 
-    filtered_quarantine = quarantine.filter(pl.col("dataset").is_in(selected_datasets))
-    if selected_anomalies:
-        filtered_quarantine = filtered_quarantine.filter(
-            pl.col("anomalies").list.eval(pl.element().is_in(selected_anomalies)).list.any()
-        )
+    filtered_orders = filter_quarantine_by_anomaly(orders.drop("dataset") if "dataset" in orders.columns else orders, selected_anomalies)
+    filtered_customers = filter_quarantine_by_anomaly(customers.drop("dataset") if "dataset" in customers.columns else customers, selected_anomalies)
 
-    st.dataframe(filtered_quarantine, use_container_width=True, hide_index=True)
+    st.markdown("#### Pedidos em quarentena")
+    if filtered_orders.is_empty():
+        notice("Nenhum pedido em quarentena para o filtro selecionado.")
+    else:
+        st.dataframe(filtered_orders, use_container_width=True, hide_index=True)
 
+    st.markdown("#### Clientes em quarentena")
+    if filtered_customers.is_empty():
+        notice("Nenhum cliente em quarentena para o filtro selecionado.")
+    else:
+        st.dataframe(filtered_customers, use_container_width=True, hide_index=True)
+
+
+def render_treatment_notes() -> None:
     with st.expander("Decisões de tratamento destacadas"):
         st.markdown(
             """
@@ -620,19 +893,65 @@ def render_quality_tab() -> None:
         )
 
 
+def render_quality_tab() -> None:
+    st.subheader("Qualidade dos Dados")
+
+    summary = validation_summary()
+    render_quality_kpis(summary)
+    render_validation_table(summary)
+
+    orders_q, customers_q, quarantine = load_quarantine()
+    if quarantine.is_empty():
+        st.success("Nenhum registro em quarentena encontrado.")
+        return
+
+    anomaly_counts = render_anomaly_charts(quarantine)
+    render_quarantine_review(orders_q, customers_q, anomaly_counts)
+    render_treatment_notes()
+
+
+# -----------------------------------------------------------------------------
+# Privacy placeholder and app shell
+# -----------------------------------------------------------------------------
+
+
+def render_privacy_placeholder() -> None:
+    st.subheader("Privacidade & Linhagem")
+    notice("Esta seção fica para um segundo momento. A prioridade atual é concluir Negócio e Qualidade dos Dados.")
+    st.markdown(
+        """
+        Planejado:
+        - diagrama Raw CSV → Bronze → Silver → Gold → Dashboard;
+        - tabela de campos sensíveis e tratamento aplicado;
+        - explicação da separação entre projeção operacional e projeção analítica.
+        """
+    )
+
+
+def render_navigation() -> str:
+    return st.segmented_control(
+        "Seção",
+        ["Negócio", "Qualidade dos Dados", "Privacidade & Linhagem"],
+        default="Negócio",
+        label_visibility="collapsed",
+    )
+
+
 def main() -> None:
+    apply_design_system()
+
     st.title("Dashboard Analítico")
     st.caption("Visão business-first construída sobre a camada Gold da pipeline.")
 
-    mart, buyer_metrics = load_gold()
+    mart, _buyer_metrics = load_gold()
+    page = render_navigation()
 
-    tab_business, tab_quality = st.tabs(["Negócio", "Qualidade dos Dados"])
-
-    with tab_business:
-        render_business_tab(mart, buyer_metrics)
-    with tab_quality:
+    if page == "Negócio":
+        render_business_tab(mart)
+    elif page == "Qualidade dos Dados":
         render_quality_tab()
-
+    else:
+        render_privacy_placeholder()
 
 
 if __name__ == "__main__":
